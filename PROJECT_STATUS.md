@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C7 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S8 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C7** — `feat(client): implement login google auth and redirects` (`/login`: email/password + Google, session-aware redirect by current DB role, sanitized `returnTo`, blocked-user sign-out, no forgot-password per brief; committed this session — see `git log`).
+- **S8** (server) — `feat(server): add category management api` (`2cbc515` in `pixelmart-server`: public active-only list, admin create/rename/activate/deactivate with 409 duplicates, `assertCategoryActive` for S10; 23/23 live checks pass). See server `PROJECT_STATUS.md`.
+- **C7** — `feat(client): implement login google auth and redirects` (`f63324b`: `/login` email/password + Google, session-aware redirect by current DB role, sanitized `returnTo`, blocked-user sign-out, no forgot-password per brief).
 - **C6** — `feat(client): implement registration with imgbb upload` (`4ca8335`: `/register` page, zod ≥6 + upper + lower + confirm-match, client photo compression, S7 ImgBB proxy upload + profile patch, toasts/field errors, success → login link, no role selector).
 - **S7** (server) — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e` in `pixelmart-server`: `/api/users/me` whitelist profile, public seller profile, admin list/role/status with last-active-admin guard, `POST /api/uploads/imgbb` magic-byte-validated proxy; 29/29 live checks pass). Server env gates resolved (`IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` all set locally). See server `PROJECT_STATUS.md`.
 - **S6** (server) — `feat(server): add jwt verification and rbac middleware` (`59fc1f3` in `pixelmart-server`: JWKS `verifyToken` via `jose`, DB-current role/status authorization, buyer/seller/admin guards, ownership helpers; verified live with a real C5 JWT). Server README/ARCHITECTURE document the flow (architecture copied identical here).
@@ -22,7 +23,7 @@ Last updated: 2026-12-20 (C7 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S8** (server, per master-plan execution order `… → C7 → S8 → C8 → …`) — `feat(server): add category management api`: public active-only `GET /api/categories`, admin create/update/activate/deactivate; sellers cannot pick inactive categories (enforced again at S10). No new secrets. Do S8 only in that session.
+- **C8** — `feat(client): add reload-safe role route guards` (per master-plan execution order `… → S8 → C8 → S9 → …`): buyer/seller/admin route-group wrappers — skeleton while `useSession` pending (never redirect-to-login on refresh), blocked-user screen, wrong-role → `/unauthorized`. Direct-nav + refresh tests per role. Do C8 only in that session.
 
 ## Step checklist
 
@@ -187,4 +188,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): implement login google auth and redirects`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S8 (server) only, then STOP.
+- Next step: C8 only, then STOP.
