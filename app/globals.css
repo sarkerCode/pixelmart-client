@@ -23,6 +23,7 @@
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
+    --color-destructive-foreground: var(--destructive-foreground);
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
@@ -30,6 +31,7 @@
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
+    --color-primary-hover: var(--primary-hover);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
     --color-popover-foreground: var(--popover-foreground);
@@ -38,6 +40,12 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-navy: var(--navy);
+    --color-mint: var(--mint);
+    --color-lavender: var(--lavender);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-info: var(--info);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -47,73 +55,93 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * PixelMart Plan-3 brand tokens (master plan §3, C2).
+ * Dark mode = navy surfaces (not inverted light): bg/card/sidebar are navy
+ * shades derived from --navy; primary lightens to lavender for contrast.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --background: #F7F8FC;
+    --foreground: #20243A;
+    --card: #FFFFFF;
+    --card-foreground: #20243A;
+    --popover: #FFFFFF;
+    --popover-foreground: #20243A;
+    --primary: #7563ED;
+    --primary-hover: #6250D8;
+    --primary-foreground: #FFFFFF;
+    --navy: #171B32;
+    --mint: #65D8C0;
+    --lavender: #A99AFF;
+    --secondary: #F0F1F8;
+    --secondary-foreground: #20243A;
+    --muted: #F0F1F8;
+    /* Darkened derived shade of the #74798E muted token so muted text passes AA (4.76:1 on bg) */
+    --muted-foreground: #696E82;
+    --accent: #ECE9FF;
+    --accent-foreground: #20243A;
+    --success: #16A34A;
+    --warning: #D97706;
+    --info: #2563EB;
+    --destructive: #DC2626;
+    --destructive-foreground: #FFFFFF;
+    --border: #E4E6EF;
+    --input: #E4E6EF;
+    --ring: #7563ED;
+    --chart-1: #7563ED;
+    --chart-2: #65D8C0;
+    --chart-3: #A99AFF;
+    --chart-4: #2563EB;
+    --chart-5: #171B32;
+    --radius: 0.75rem;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #20243A;
+    --sidebar-primary: #7563ED;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #F0F1F8;
+    --sidebar-accent-foreground: #20243A;
+    --sidebar-border: #E4E6EF;
+    --sidebar-ring: #7563ED;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #171B32;
+    --foreground: #F7F8FC;
+    --card: #212740;
+    --card-foreground: #F7F8FC;
+    --popover: #212740;
+    --popover-foreground: #F7F8FC;
+    --primary: #A99AFF;
+    /* Lightened lavender (derived) — the light-mode hover #7563ED with navy text is only 3.84:1 */
+    --primary-hover: #C9C1FF;
+    --primary-foreground: #171B32;
+    --secondary: #212740;
+    --secondary-foreground: #F7F8FC;
+    --muted: #212740;
+    --muted-foreground: #9296A8;
+    --accent: #2B3050;
+    --accent-foreground: #F7F8FC;
+    --success: #16A34A;
+    --warning: #D97706;
+    --info: #2563EB;
+    --destructive: #DC2626;
+    --destructive-foreground: #FFFFFF;
+    --border: #2B3050;
+    --input: #2B3050;
+    --ring: #A99AFF;
+    --chart-1: #A99AFF;
+    --chart-2: #65D8C0;
+    --chart-3: #7563ED;
+    --chart-4: #2563EB;
+    --chart-5: #F7F8FC;
+    --sidebar: #141830;
+    --sidebar-foreground: #F7F8FC;
+    --sidebar-primary: #A99AFF;
+    --sidebar-primary-foreground: #171B32;
+    --sidebar-accent: #212740;
+    --sidebar-accent-foreground: #F7F8FC;
+    --sidebar-border: #2B3050;
+    --sidebar-ring: #A99AFF;
 }
 
 @layer base {
