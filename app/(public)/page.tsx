@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
+    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-4 px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
         <div>
           <h1 className="font-medium">Project ready!</h1>

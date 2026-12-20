@@ -1,0 +1,285 @@
+"use client";
+
+import {
+  ClipboardCheck,
+  CreditCard,
+  LayoutDashboard,
+  LogOut,
+  Package,
+  PanelLeft,
+  PlusCircle,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Star,
+  Store,
+  TrendingUp,
+  UserRound,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+
+import { Logo } from "@/components/layout/logo";
+import type { ShellUser } from "@/components/layout/types";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+
+interface NavGroup {
+  heading: string;
+  items: NavItem[];
+}
+
+/**
+ * Shell navigation for every planned workspace page (C18–C29).
+ * Pre-auth preview at C3: all groups are rendered; the C8 role guards
+ * will filter these by the signed-in user's role.
+ */
+const NAV_GROUPS: NavGroup[] = [
+  {
+    heading: "Overview",
+    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    heading: "Buyer workspace",
+    items: [
+      { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
+      { label: "My Purchases", href: "/dashboard/buyer/purchases", icon: ShoppingBag },
+      { label: "My Reviews", href: "/dashboard/buyer/reviews", icon: Star },
+      { label: "Profile", href: "/dashboard/buyer/profile", icon: UserRound },
+    ],
+  },
+  {
+    heading: "Seller workspace",
+    items: [
+      { label: "Overview", href: "/dashboard/seller", icon: Store },
+      { label: "My Products", href: "/dashboard/seller/products", icon: Package },
+      { label: "Add Product", href: "/dashboard/seller/products/add", icon: PlusCircle },
+      { label: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
+      { label: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
+      { label: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
+      { label: "Profile", href: "/dashboard/seller/profile", icon: UserRound },
+    ],
+  },
+  {
+    heading: "Admin console",
+    items: [
+      { label: "Overview", href: "/dashboard/admin", icon: ShieldCheck },
+      { label: "Users", href: "/dashboard/admin/users", icon: Users },
+      { label: "Seller Applications", href: "/dashboard/admin/seller-applications", icon: ClipboardCheck },
+      { label: "Products", href: "/dashboard/admin/products", icon: Package },
+      { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingCart },
+      { label: "Payments", href: "/dashboard/admin/payments", icon: CreditCard },
+      { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
+    ],
+  },
+];
+
+const ALL_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+
+function titleForPath(pathname: string): string {
+  const match = [...ALL_ITEMS]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find(
+      (item) =>
+        pathname === item.href || pathname.startsWith(`${item.href}/`),
+    );
+  return match ? match.label : "Dashboard";
+}
+
+function initialsFor(user: ShellUser): string {
+  const source = user.name ?? user.email ?? "P";
+  return source
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
+interface DashboardShellProps {
+  children: ReactNode;
+  user?: ShellUser | null;
+  onLogout?: () => void;
+}
+
+export function DashboardShell({ children, user, onLogout }: DashboardShellProps) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const title = titleForPath(pathname);
+
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+
+  const sidebarContent = (
+    <>
+      <div className="flex h-16 items-center justify-between border-b px-4">
+        <Logo />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="lg:hidden"
+          aria-label="Close dashboard menu"
+          onClick={() => setMobileOpen(false)}
+        >
+          <X aria-hidden />
+        </Button>
+      </div>
+
+      <nav aria-label="Dashboard" className="flex-1 space-y-6 overflow-y-auto p-3">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.heading}>
+            <h2 className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              {group.heading}
+            </h2>
+            <ul className="space-y-1">
+              {group.items.map((item) => (
+                <li key={`${group.heading}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                      isActive(item.href) &&
+                        "bg-sidebar-accent text-sidebar-accent-foreground",
+                    )}
+                  >
+                    <item.icon className="size-4 shrink-0" aria-hidden />
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t p-3">
+        {user ? (
+          <div className="flex items-center gap-3 px-2 py-1">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+              {initialsFor(user) || "P"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                {user.name ?? user.email ?? "Account"}
+              </span>
+              <span className="block text-xs text-muted-foreground capitalize">
+                {user.role}
+              </span>
+            </span>
+            {onLogout ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Logout"
+                onClick={onLogout}
+              >
+                <LogOut aria-hidden />
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            onClick={() => setMobileOpen(false)}
+          >
+            Sign in
+          </Link>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-svh bg-background">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r bg-sidebar text-sidebar-foreground lg:flex">
+        {sidebarContent}
+      </aside>
+
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close dashboard menu"
+            className="absolute inset-0 bg-navy/60"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-sidebar text-sidebar-foreground shadow-xl">
+            {sidebarContent}
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="flex min-h-svh flex-col lg:pl-[264px]">
+        <header className="sticky top-0 z-30 border-b bg-card">
+          <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Open dashboard menu"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(true)}
+            >
+              <PanelLeft aria-hidden />
+            </Button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-base font-semibold">{title}</h1>
+              <p className="truncate text-xs text-muted-foreground">
+                PixelMart Dashboard
+              </p>
+            </div>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <span className="hidden text-sm font-medium sm:inline">
+                  {user.name ?? user.email}
+                </span>
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                  {initialsFor(user) || "P"}
+                </span>
+                {onLogout ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Logout"
+                    onClick={onLogout}
+                  >
+                    <LogOut aria-hidden />
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className={buttonVariants({ variant: "default" })}
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1320px] flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

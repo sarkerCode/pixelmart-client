@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Geist_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
@@ -12,6 +13,15 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+export const metadata: Metadata = {
+  title: {
+    default: "PixelMart — Digital Marketplace",
+    template: "%s | PixelMart",
+  },
+  description:
+    "PixelMart is a marketplace for digital products — design assets, templates, graphics, and creative files from independent creators.",
+}
 
 export default function RootLayout({
   children,

@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S5 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C3 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C3** — `feat(client): add public and dashboard app shells` (public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; committed this session — see `git log`).
 - **S5** (server) — `feat(server): add marketplace models and indexes` (`aac6b09` in `pixelmart-server`: User mirror/Category/Product/Order/Payment/Review/SellerApplication + plan indexes created & verified on Atlas). See server `PROJECT_STATUS.md`.
 - **S4** (server) — `feat(server): add middleware and central error handling` (`95867dc` in `pixelmart-server`: CORS allowlist from `CLIENT_URL`, Helmet, secret-free logging, Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
 - **S3** (server) — `feat(server): connect mongodb via mongoose` (`e7f62e7` in `pixelmart-server`: `globalThis`-cached connection, graceful shutdown, DB-aware health; verified live against Atlas).
@@ -15,13 +16,13 @@ Last updated: 2026-12-20 (S5 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **C3** — `feat(client): add public and dashboard app shells` (per master-plan execution order `… → S5 → C3 → C4 → C5 → …`): role-aware public Navbar/Footer, dashboard layout shell, static About/Contact/Privacy/Terms pages. Auth/session wiring itself arrives at C4/C5/C8 — C3 is shells + static pages only. Client `.env.local` `MONGODB_URI` copy still needed later at C5. Do C3 only in that session.
+- **C4** — `feat(client): add api layer providers and global state pages` (per master-plan execution order `… → C3 → C4 → C5 → …`): `lib/api.ts` (env base, Bearer from auth client, typed errors), shared types, QueryClient+Toaster providers, global loading/error/not-found + Unauthorized page. Client `.env.local` copy of `MONGODB_URI` still needed later at C5 (not C4). Do C4 only in that session.
 
 ## Step checklist
 
 - [x] C1 — docs/env template/status tracker
 - [x] C2 — design system + UI primitives + dependencies (`framer-motion recharts sonner zod @tanstack/react-query better-auth`)
-- [ ] C3 — public + dashboard shells, static pages
+- [x] C3 — public + dashboard shells, static pages
 - [ ] C4 — API layer, providers, global state pages
 - [ ] C5 — Better Auth (MongoDB adapter, JWT plugin) ⚠️ needs `MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL`
 - [ ] C6 — registration (depends S7 ImgBB proxy)
@@ -52,7 +53,19 @@ Last updated: 2026-12-20 (S5 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C2
+## Files changed at C3
+
+- `components/layout/types.ts` — `ShellUser`/role types + `roleDashboardHref` (buyer/seller/admin → `/dashboard/<role>`). Session wiring lands at C5/C8; shells default to guest.
+- `components/layout/logo.tsx` — PixelMart wordmark (primary-token icon tile + `Pixel`/`Mart` wordmark).
+- `components/layout/public-header.tsx` — sticky solid-card Navbar (`"use client"` for mobile menu + active-link state): logo, Home/Explore/Become a Seller, guest Login/Register **or** (when a user is passed later) name + Dashboard-by-role + Logout (Logout shown only when an `onLogout` handler is supplied), mobile menu with the same links/auth.
+- `components/layout/public-footer.tsx` — navy footer: brand + description + X-brand social icon (inline SVG; lucide has no brand icons), Quick Links, Company (About/Contact/Privacy/Terms), contact email, copyright bar with Privacy/Terms links.
+- `components/layout/dashboard-shell.tsx` — responsive dashboard shell (`"use client"`): 264px sidebar (desktop fixed; mobile slide-over with overlay), workspace nav groups (Overview/Buyer/Seller/Admin with planned C18–C29 hrefs), sticky topbar with pathname-derived page title, profile block (initials avatar + role, or Sign in in guest mode) with optional Logout.
+- `app/(public)/layout.tsx` — public route-group layout (header/main/footer). `app/dashboard/layout.tsx` — wraps children in `DashboardShell` (no dashboard page yet; pages arrive C18+).
+- `app/(public)/page.tsx` — existing home placeholder moved from `app/page.tsx` (deleted) into the public group, content unchanged except container sizing (real hero is C9).
+- `app/(public)/{about,contact,privacy,terms}/page.tsx` — static pages with `metadata` titles (feature cards on About/Contact via shadcn Card; prose sections on Privacy/Terms).
+- `app/layout.tsx` — root `metadata` added (default title `PixelMart — Digital Marketplace`, `%s | PixelMart` template, description). Full SEO polish remains C30.
+
+History — files changed at C2:
 
 - `app/globals.css` — Plan-3 tokens (§3) as shadcn/Tailwind CSS vars: light (`--background #F7F8FC`, `--primary #7563ED`, `--primary-hover #6250D8`, navy/mint/lavender brand vars, semantic success/warning/info, `--radius 0.75rem`) and dark navy theme (`--background #171B32`, card `#212740`, primary lavender `#A99AFF` for contrast). Utilities added: `bg-primary-hover`, `bg-navy`, `text-mint`, `bg-lavender`, `text-success/warning/info`. Two documented derived shades: light `--muted-foreground #696E82` (darkened `#74798E` for AA) and dark `--primary-hover #C9C1FF` (lightened lavender for AA).
 - `app/layout.tsx` — **Inter** via `next/font/google` (`--font-sans`, per Next 16 font docs in `node_modules/next/dist/docs/app/getting-started/fonts.md`) replaces Geist Sans; **Geist Mono retained** for numbers/code.
@@ -70,7 +83,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C2)
+## Tests + results (C3)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0.
+- `npm run build` — exit 0 (run additionally at C3 to prove the route-group move/layouts compile; builds are milestone-gated at C5/C12/C21/C30). Route table: `/`, `/about`, `/contact`, `/privacy`, `/terms` all prerendered static. No `/dashboard/*` route yet (layout only, pages start C18) — expected.
+- No dependencies added at C3. No env values needed (shells link to future auth/explore routes but read no session/env).
+
+History — C2 tests: typecheck/lint exit 0; WCAG contrast computed (all main pairs AA except locked primary white-on-`#7563ED` at 4.41:1, documented).
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. (No `build` at C2; builds required at C5/C12/C21/C30.)
 - Contrast ratios computed from the token hex values (WCAG relative luminance, normal-text AA = 4.5:1):
@@ -85,7 +104,7 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Env needs
 
-- C2 needed **no secret values** (better-auth installed only; integration at C5). `.env.example` files contain names only. Owner must never paste secrets in chat.
+- C3 needed **no secret values and no env reads** (guest-mode shells; session wiring is C5/C8). `.env.example` files contain names only. Owner must never paste secrets in chat.
 - Upcoming gates (see `ENV_SETUP.md`): **S2 next** `MONGODB_URI` in server `.env` (+ client `.env.local` copy needed at C5), C5 `BETTER_AUTH_SECRET/URL`, S7 `IMGBB_API_KEY`, C7 Google OAuth keys, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
 
 ## Known issues
@@ -93,10 +112,11 @@ History — C1 tests: typecheck/lint exit 0.
 - Server repo discrepancy: master plan §1 audited `pixelmart-server/` as not-a-git-repo, but it is now a repo with one placeholder commit `9cc9d71 first commit` (3 empty files) and remote `sarkerCode/pixelmart-server`. Recorded here; S1 still owns real server init (Express+TS, health endpoint, `.gitignore`).
 - **Until S1 adds a server `.gitignore`, do not create `pixelmart-server/.env`** — it would not be ignored by git.
 - Resolved at C2: Inter replaces Geist Sans (Geist Mono kept); Plan-3 tokens replace shadcn defaults. Two derived shades (light muted-fg `#696E82`, dark primary-hover `#C9C1FF`) deviate from raw plan hexes solely to pass AA — see `globals.css` comments + Tests above. Locked light primary `#7563ED` kept exact at 4.41:1 with white text (see Tests).
+- C3 shell limits (expected mid-plan): Navbar/dashboard renders guest mode until C5 session + C8 guards wire `ShellUser`/`onLogout`; dashboard nav currently shows **all** workspace groups (C8 filters by role); links to `/explore`, `/become-seller`, `/login`, `/register`, and `/dashboard/*` 404 until their owning steps (C12/C17/C7/C6/C18+); home is still the template placeholder inside the public layout (hero is C9); Contact page is static `mailto:` cards (no form backend exists in the plan); admin navy sidebar styling arrives with the admin shell work at C26 (generic shell uses `bg-sidebar` tokens). Known issue carried from C2: light primary `#7563ED` at 4.41:1 with white text (locked token kept exact).
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): establish brand design system and ui primitives`
-- `Git committed: YES` — owner instruction this session ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C1 `17d3c30`/`6f24707`, S1 sync `2e5f8fe`.)
-- Next step: C3 only, then STOP.
+- Exact commit message: `feat(client): add public and dashboard app shells`
+- `Git committed: YES` — owner instruction this session ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C2 `adbfee9`, S5 sync `df6f1c8`.)
+- Next step: C4 only, then STOP.
