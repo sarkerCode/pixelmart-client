@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C4 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C5 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C4** — `feat(client): add api layer providers and global state pages` (`lib/api.ts` typed fetch + `ApiError`, `lib/types.ts`, QueryClient/Toaster `Providers`, global loading/error/not-found, `/unauthorized`; committed this session — see `git log`).
+- **C5** — `feat(client): integrate better auth with mongodb adapter` (Better Auth server + MongoDB adapter + JWT plugin + role/status additionalFields, `[...all]` route, JWT client plugin; build + live auth checks pass — committed this session, see `git log`).
+- **C4** — `feat(client): add api layer providers and global state pages` (`9d2dcde`: `lib/api.ts` typed fetch + `ApiError`, `lib/types.ts`, QueryClient/Toaster `Providers`, global loading/error/not-found, `/unauthorized`).
 - **C3** — `feat(client): add public and dashboard app shells` (`4931660`: public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms).
 - **S5** (server) — `feat(server): add marketplace models and indexes` (`aac6b09` in `pixelmart-server`: User mirror/Category/Product/Order/Payment/Review/SellerApplication + plan indexes created & verified on Atlas). See server `PROJECT_STATUS.md`.
 - **S4** (server) — `feat(server): add middleware and central error handling` (`95867dc` in `pixelmart-server`: CORS allowlist from `CLIENT_URL`, Helmet, secret-free logging, Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
@@ -17,7 +18,7 @@ Last updated: 2026-12-20 (C4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C5** — `feat(client): integrate better auth with mongodb adapter` (per master-plan execution order `… → C4 → C5 → S6 → …`). ⚠️ **Gate:** owner must provide client-side `MONGODB_URI` (in `pixelmart-client/.env.local`, server-only there), `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` locally — never in chat. If missing, ask the owner and stop. Do C5 only in that session.
+- **S6** (server, per master-plan execution order `… → C5 → S6 → S7 → C6 → …`) — `feat(server): add jwt verification and rbac middleware`. C5 JWT plugin is live (verified: `/api/auth/token` + `/api/auth/jwks`), so S6 can verify real tokens via JWKS from the client origin. Do S6 only in that session.
 
 ## Step checklist
 
@@ -25,7 +26,7 @@ Last updated: 2026-12-20 (C4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] C2 — design system + UI primitives + dependencies (`framer-motion recharts sonner zod @tanstack/react-query better-auth`)
 - [x] C3 — public + dashboard shells, static pages
 - [x] C4 — API layer, providers, global state pages
-- [ ] C5 — Better Auth (MongoDB adapter, JWT plugin) ⚠️ needs `MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL`
+- [x] C5 — Better Auth (MongoDB adapter, JWT plugin) — gate resolved (owner set client `.env.local` names)
 - [ ] C6 — registration (depends S7 ImgBB proxy)
 - [ ] C7 — login + Google + role redirects ⚠️ OAuth keys
 - [ ] C8 — reload-safe role guards
@@ -54,7 +55,15 @@ Last updated: 2026-12-20 (C4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C4
+## Files changed at C5
+
+- `lib/auth.ts` — Better Auth server instance (server-only): `mongodbAdapter` over a `globalThis`-cached `MongoClient` (db name from the URI path, falling back to Mongoose's default `test` when the URI has none, so auth collections and S5 mirror models share one DB); `emailAndPassword.enabled`; **JWT plugin** `jwt()`; `user.additionalFields` **role** (default `buyer`) / **status** (default `active`), both `input:false` (users can never self-assign); Google provider included **only when** `GOOGLE_CLIENT_ID`+`GOOGLE_CLIENT_SECRET` are both set (activates at C7 gate; login UI is C7). Secret/baseURL from `BETTER_AUTH_SECRET`/`BETTER_AUTH_URL`.
+- `app/api/auth/[...all]/route.ts` — `toNextJsHandler(auth.handler)` GET/POST (dynamic route in build output).
+- `lib/auth-client.ts` — upgraded from the C4 stub: `createAuthClient({ plugins: [jwtClient()] })` (mirrors server JWT plugin; exports `useSession/signIn/signOut/signUp` as before).
+- `lib/api.ts` — `getAuthToken()` completed: tries auth-client token actions (`getToken`/`token`, defensively typed), then falls back to same-origin `GET /api/auth/token` with session cookie; handles `{token}` and `{data:{token}}` shapes; any failure → `null`.
+- `package.json` / `package-lock.json` — added `mongodb` ^7.10.1 (driver required by Better Auth's MongoDB adapter). `better-auth` itself was already installed at C2.
+
+History — files changed at C4:
 
 - `lib/api.ts` — typed API layer: `API_BASE_URL` from `NEXT_PUBLIC_API_URL` (trailing slashes stripped), `apiRequest<T>` + `apiGet/apiPost/apiPatch/apiPut/apiDelete`, `ApiError` (status/message/data, server `{success:false,message}` shape parsed), Bearer token resolved from the auth client (explicit `token` option overrides), plain-object bodies JSON-encoded with `Content-Type`, FormData/Blob/URLSearchParams/string passed raw, network failures wrapped as `ApiError(0, …)` without internal detail.
 - `lib/auth-client.ts` — **minimal** Better Auth browser client (`createAuthClient({})`, exports `useSession/signIn/signOut/signUp`) so `lib/api.ts` can source tokens from it. JWT-plugin client config to fetch tokens (`getToken`, resolved defensively in `lib/api.ts`) is completed at C5; until then requests go out unauthenticated (public endpoints only exist from S12/C9+ anyway).
@@ -96,7 +105,14 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C4)
+## Tests + results (C5, milestone build)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (C5 is a build milestone); route table includes dynamic `/api/auth/[...all]`. One initial type error in `lib/api.ts` token-narrowing was found and fixed before the passing runs.
+- Live runtime harness (temp script outside repo, deleted after; built `next start` on :3000): **11/11 PASS** — `GET /api/auth/ok` 200 `{ok:true}`; sign-up (with `Origin` header, as browsers send) 200 + session cookie + response defaults `buyer`/`active`; `GET /api/auth/token` with session cookie returns a 3-part JWT; `GET /api/auth/jwks` returns keys (real JWKS for S6); stored user doc verified in Mongo (`role buyer`, `status active`); **stored `_id` kind = ObjectId** (resolves the S5 mirror-model risk — `User` ObjectId refs are correct); throwaway user + its session/account docs deleted afterwards (verified count 1). No emails, ids, cookies, tokens, or URIs were printed.
+- Learning recorded: Better Auth rejects origin-less POST sign-ups (first harness run without `Origin` failed; browser requests always send Origin, so this is not a product bug).
+- Env gate verified by name-presence only (`MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` all set in gitignored client `.env.local`); values were never read/printed by the agent. Google OAuth keys state was not asserted (provider is conditional at runtime).
+
+History — C4 tests: typecheck/lint/build exit 0; routes incl. `/unauthorized` static; API helper compile-verified only.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0.
 - `npm run build` — exit 0 (extra check beyond the C4 gate, to validate the Next 16 `retry` signature + new routes). Routes: `/`, `/about`, `/contact`, `/privacy`, `/terms`, `/unauthorized` (+ `/_not-found`) all static.
@@ -123,8 +139,8 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Env needs
 
-- C4 needed **no secret values**. Runtime base URL is `NEXT_PUBLIC_API_URL` (public, unset locally so far — set it in client `.env.local` when calls go live at C9+, or leave empty only for same-origin dev). Auth Bearer tokens resolve to `null` until the C5 JWT plugin client lands. `.env.example` files contain names only. Owner must never paste secrets in chat.
-- Upcoming gates (see `ENV_SETUP.md`): **C5 next** owner provides client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` locally (⚠️ stop and ask if missing), S7 `IMGBB_API_KEY`, C7 Google OAuth keys, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- C5 gate resolved: owner set client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` (names verified present, values never printed/read by the agent). Auth server code reads them server-side only; `lib/auth.ts` must never be imported by client components.
+- Upcoming gates (see `ENV_SETUP.md`): S6 needs no new secret (`BETTER_AUTH_URL`/client origin is the JWKS issuer; ensure server `.env` `CLIENT_URL` matches it), S7 `IMGBB_API_KEY`, C7 Google OAuth keys ⚠️, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. `NEXT_PUBLIC_API_URL` still unset locally — set it in client `.env.local` when API calls go live (C9+ tests).
 
 ## Known issues
 
@@ -133,10 +149,11 @@ History — C1 tests: typecheck/lint exit 0.
 - Resolved at C2: Inter replaces Geist Sans (Geist Mono kept); Plan-3 tokens replace shadcn defaults. Two derived shades (light muted-fg `#696E82`, dark primary-hover `#C9C1FF`) deviate from raw plan hexes solely to pass AA — see `globals.css` comments + Tests above. Locked light primary `#7563ED` kept exact at 4.41:1 with white text (see Tests).
 - C3 shell limits (expected mid-plan): Navbar/dashboard renders guest mode until C5 session + C8 guards wire `ShellUser`/`onLogout`; dashboard nav currently shows **all** workspace groups (C8 filters by role); links to `/explore`, `/become-seller`, `/login`, `/register`, and `/dashboard/*` 404 until their owning steps (C12/C17/C7/C6/C18+); home is still the template placeholder inside the public layout (hero is C9); Contact page is static `mailto:` cards (no form backend exists in the plan); admin navy sidebar styling arrives with the admin shell work at C26 (generic shell uses `bg-sidebar` tokens). Known issue carried from C2: light primary `#7563ED` at 4.41:1 with white text (locked token kept exact).
 - C4 limits (expected mid-plan): `lib/api.ts` is compile-verified only (no live calls until C9+/S12; `NEXT_PUBLIC_API_URL` unset locally); auth Bearer resolves `null` until the C5 JWT plugin client + S6 server verification land; `/unauthorized` exists but nothing routes to it until C8 guards.
+- Resolved at C5: S5's User-mirror `_id: ObjectId` assumption is **correct** — Better Auth's Mongo adapter stores ObjectId-kind `_id`s (verified live). Google provider is env-conditional (activates when OAuth keys are set at C7; login button/UI is C7, registration page is C6). `lib/api.ts` token fetch is implemented (client actions + `/api/auth/token` fallback) but not yet exercised against Express — first real test is S6 with a live JWT.
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add api layer providers and global state pages`
-- `Git committed: YES` — owner instruction this session ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C3 `4931660`, C3 server sync `96052e7`.)
-- Next step: C5 only, then STOP — gated on owner providing client `.env.local` secrets locally.
+- Exact commit message: `feat(client): integrate better auth with mongodb adapter`
+- `Git committed: YES` — owner instruction this session ("Commit finnished work and continue") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C4 `9d2dcde`, C4 server sync `0fc2dfd`.) The real client `.env.local` was never staged (gitignored).
+- Next step: S6 (server) only, then STOP.

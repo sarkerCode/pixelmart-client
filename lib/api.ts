@@ -27,17 +27,40 @@ interface TokenResult {
   data?: { token?: string } | null;
 }
 
+function tokenFromResult(result: string | TokenResult | { token?: string } | null): string | null {
+  if (typeof result === "string") return result;
+  if (result && typeof result === "object") {
+    const obj = result as { token?: unknown; data?: { token?: unknown } | null };
+    if (typeof obj.token === "string") return obj.token;
+    if (typeof obj.data?.token === "string") return obj.data.token;
+  }
+  return null;
+}
+
 async function getAuthToken(): Promise<string | null> {
-  // The JWT plugin (C5) adds getToken() to the auth client. Until then (or
-  // when signed out) this resolves null and requests go out unauthenticated.
+  // JWT plugin (C5): try the auth client's token actions, then fall back
+  // to the same-origin GET /api/auth/token endpoint (session cookie auth).
+  // Signed out / any failure resolves null (unauthenticated request).
   const client = authClient as unknown as {
-    getToken?: () => Promise<string | TokenResult | null>;
+    getToken?: () => Promise<string | TokenResult | { token?: string } | null>;
+    token?: () => Promise<string | TokenResult | { token?: string } | null>;
   };
-  if (typeof client.getToken !== "function") return null;
+  for (const method of [client.getToken, client.token]) {
+    if (typeof method !== "function") continue;
+    try {
+      const fromClient = tokenFromResult(await method());
+      if (fromClient) return fromClient;
+    } catch {
+      // fall through to the endpoint fallback
+    }
+  }
   try {
-    const result = await client.getToken();
-    if (typeof result === "string") return result;
-    return result?.data?.token ?? null;
+    const response = await fetch("/api/auth/token", {
+      headers: { Accept: "application/json" },
+      credentials: "include",
+    });
+    if (!response.ok) return null;
+    return tokenFromResult((await response.json()) as { token?: string });
   } catch {
     return null;
   }
