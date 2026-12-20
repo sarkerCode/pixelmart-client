@@ -44,6 +44,9 @@ export const auth = betterAuth({
   database: mongodbAdapter(getDb()),
   emailAndPassword: {
     enabled: true,
+    // Aligns with the C6 registration rule (≥6 chars + upper + lower);
+    // Better Auth otherwise defaults to a minimum length of 8.
+    minPasswordLength: 6,
   },
   // Google provider activates only when both OAuth env vars are set
   // (owner provides them at the C7 gate); the login UI lands with C7 too.
