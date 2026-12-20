@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C6 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C7 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C6** — `feat(client): implement registration with imgbb upload` (`/register` page: name/email/photo/password, zod ≥6 + upper + lower + confirm-match, client photo compression, S7 ImgBB proxy upload + profile patch, toasts/field errors, success → login link, no role selector; committed this session — see `git log`).
+- **C7** — `feat(client): implement login google auth and redirects` (`/login`: email/password + Google, session-aware redirect by current DB role, sanitized `returnTo`, blocked-user sign-out, no forgot-password per brief; committed this session — see `git log`).
+- **C6** — `feat(client): implement registration with imgbb upload` (`4ca8335`: `/register` page, zod ≥6 + upper + lower + confirm-match, client photo compression, S7 ImgBB proxy upload + profile patch, toasts/field errors, success → login link, no role selector).
 - **S7** (server) — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e` in `pixelmart-server`: `/api/users/me` whitelist profile, public seller profile, admin list/role/status with last-active-admin guard, `POST /api/uploads/imgbb` magic-byte-validated proxy; 29/29 live checks pass). Server env gates resolved (`IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` all set locally). See server `PROJECT_STATUS.md`.
 - **S6** (server) — `feat(server): add jwt verification and rbac middleware` (`59fc1f3` in `pixelmart-server`: JWKS `verifyToken` via `jose`, DB-current role/status authorization, buyer/seller/admin guards, ownership helpers; verified live with a real C5 JWT). Server README/ARCHITECTURE document the flow (architecture copied identical here).
 - **C5** — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3`: Better Auth server + MongoDB adapter + JWT plugin + role/status additionalFields, `[...all]` route, JWT client plugin; build + live auth checks pass).
@@ -21,7 +22,7 @@ Last updated: 2026-12-20 (C6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C7** — `feat(client): implement login google auth and redirects` (per master-plan execution order `… → C6 → C7 → S8 → …`): email/password + Google login, error/loading states, redirect by DB role, preserve `returnTo`, link to Register. ⚠️ **Gate for Google:** owner must add `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` to client `.env.local` locally (never in chat; redirect `<CLIENT>/api/auth/callback/google`, add prod callback after deploy). The C5 auth config already activates the Google provider automatically when both are set. Do C7 only in that session.
+- **S8** (server, per master-plan execution order `… → C7 → S8 → C8 → …`) — `feat(server): add category management api`: public active-only `GET /api/categories`, admin create/update/activate/deactivate; sellers cannot pick inactive categories (enforced again at S10). No new secrets. Do S8 only in that session.
 
 ## Step checklist
 
@@ -31,7 +32,7 @@ Last updated: 2026-12-20 (C6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] C4 — API layer, providers, global state pages
 - [x] C5 — Better Auth (MongoDB adapter, JWT plugin) — gate resolved (owner set client `.env.local` names)
 - [x] C6 — registration (depends S7 ImgBB proxy)
-- [ ] C7 — login + Google + role redirects ⚠️ OAuth keys
+- [x] C7 — login + Google + role redirects (owner OAuth keys provided locally)
 - [ ] C8 — reload-safe role guards
 - [ ] C9 — hero + search
 - [ ] C10 — ProductCard + home discovery (depends S12)
@@ -58,7 +59,13 @@ Last updated: 2026-12-20 (C6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C6
+## Files changed at C7
+
+- `components/auth/login-form.tsx` — login client form: email/password (zod email format + required password, field errors + banner + toasts, submit spinner), **Google button** (`signIn.social` → accounts.google.com; callback = sanitized `returnTo` or `/login`, where the session effect then resolves the role dashboard), **no forgot-password link** (per brief). Session-aware destinations: already-signed-in visits (reload/Google callback) show a `Checking your session...` state while resolving, then redirect — `returnTo` wins when present, otherwise current DB role from `GET /api/users/me` (never the JWT snapshot) maps buyer/seller/admin → `/dashboard/<role>`; blocked accounts (403 from `/me`) are signed out with an explanatory error. `returnTo` is sanitized to same-site absolute paths only (rejects `//host`, backslashes, absolute URLs, and login/register loops). Single-flight redirect guard prevents double navigation.
+- `app/(public)/login/page.tsx` — server page wrapper: `metadata.title = "Sign in"`, reads `searchParams.returnTo` server-side (Next 16 Promise prop) and passes it to the form — avoiding `useSearchParams` CSR-bailout so the form shell server-renders (route is dynamic `ƒ`).
+- Owner gate resolved: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` name-verified present in client `.env.local` (values never printed); C5's conditional Google provider therefore activates, and the live harness confirmed initiation redirects to `accounts.google.com` with a `client_id`.
+
+History — files changed at C6:
 
 - `app/(public)/register/page.tsx` — registration page (client, in public layout): name/email/profile-photo/password/confirm-password; zod schema (password ≥6 chars + ≥1 uppercase + ≥1 lowercase, confirm match); per-field errors with `aria-invalid`/`aria-describedby` + form banner + Sonner toasts; submit flow = `signUp.email` → (optional photo) ImgBB proxy upload → `PATCH /api/users/me {image}` → success card with **Continue to sign in** link (photo failure after account creation degrades to a warning toast + success still shown). **No role selector** (server defaults buyer/active, `input:false`). Duplicate-email errors map onto the email field.
 - `lib/image-compression.ts` — client-side profile-photo compression (D5): ≤1MB jpeg/png/webp pass through; otherwise canvas-resize to ≤1024×1024 + JPEG q0.85 (white matte); rejects non-images and >15MB originals before decode. Compressed output is always ≪ the server's 4MB limit.
@@ -114,7 +121,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C6)
+## Tests + results (C7)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0 (after refactoring the session-effect redirect through a pure destination resolver — the direct-call version tripped `react-hooks/set-state-in-effect`). `npm run build` — exit 0; `/login` is dynamic (ƒ, server-read `returnTo`).
+- Live harness (temp script outside repo, deleted after; built Next + built API): backend/auth sequence **all PASS** — wrong password 401, correct sign-in 200 + cookie, JWT obtained, `/me` role resolution buyer→seller after DB change (the exact calls the login page makes), blocked user → 403 (page signs out on this), Google initiation → `accounts.google.com` URL with `client_id` (real OAuth consent flow not completed headlessly), cleanup verified. The one harness assertion that "failed" expected form text in prerendered HTML: targeted re-check confirmed SSR intentionally renders the `Checking your session...` spinner (`useSession` pending) — the form appears client-side for guests and signed-in users are redirected instead. No browser DOM interaction was driven.
+- Refactor note: first implementation used `useSearchParams` + Suspense (whole form CSR-bailed to fallback); replaced with server-read `searchParams` prop before the final build.
+
+History — C6 tests: typecheck/lint/build exit 0; live sequence harness 14/14 PASS (6-char password, ImgBB photo → stored image, duplicate rejected, cleanup).
 
 - `npm run typecheck` — exit 0 (after replacing unsupported `Button asChild` (Base UI) with `buttonVariants` Link styling). `npm run lint` — exit 0. `npm run build` — exit 0; `/register` prerendered static.
 - Live sequence harness (temp script outside repo, deleted after; built Next + built API, replicating the page's exact submit sequence over HTTP — DOM interaction itself was not browser-driven): **14/14 PASS** — `/register` HTML has form labels and no role selector; 6-char upper+lower password accepted end-to-end (validates the `minPasswordLength: 6` alignment); session cookie + JWT fetched; tiny PNG uploaded via proxy; `PATCH /me` image applied and persisted (stored doc matches uploaded URL); duplicate sign-up rejected (page maps it to the email field); throwaway user cleaned up. Photo path used a 1×1 PNG (one more tiny test image now on the owner's ImgBB account, as at S7).
@@ -155,7 +168,8 @@ History — C1 tests: typecheck/lint exit 0.
 ## Env needs
 
 - C5 gate resolved: owner set client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` (names verified present, values never printed/read by the agent). Auth server code reads them server-side only; `lib/auth.ts` must never be imported by client components.
-- Upcoming gates (see `ENV_SETUP.md`): **C7 next ⚠️ Google OAuth** — owner adds `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` to client `.env.local` (provider auto-activates in `lib/auth.ts` when both set; redirect `<CLIENT>/api/auth/callback/google`); S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Server env (`BETTER_AUTH_URL`/`CLIENT_URL`/`IMGBB_API_KEY`) all set locally at S7. `NEXT_PUBLIC_API_URL` still unset locally — set it in client `.env.local` when API calls go live (C9+ tests).
+- Resolved at C7: owner added client `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (name-verified present; Google initiation live-verified). Production still needs the prod callback `https://<client-domain>/api/auth/callback/google` added in Google Console + envs set on Vercel (C30 checklist).
+- Upcoming gates (see `ENV_SETUP.md`): S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. `NEXT_PUBLIC_API_URL` still unset locally — set it in client `.env.local` when API calls go live (C9+ tests).
 
 ## Known issues
 
@@ -165,11 +179,12 @@ History — C1 tests: typecheck/lint exit 0.
 - C3 shell limits (expected mid-plan): Navbar/dashboard renders guest mode until C5 session + C8 guards wire `ShellUser`/`onLogout`; dashboard nav currently shows **all** workspace groups (C8 filters by role); links to `/explore`, `/become-seller`, `/login`, `/register`, and `/dashboard/*` 404 until their owning steps (C12/C17/C7/C6/C18+); home is still the template placeholder inside the public layout (hero is C9); Contact page is static `mailto:` cards (no form backend exists in the plan); admin navy sidebar styling arrives with the admin shell work at C26 (generic shell uses `bg-sidebar` tokens). Known issue carried from C2: light primary `#7563ED` at 4.41:1 with white text (locked token kept exact).
 - C4 limits (expected mid-plan): `lib/api.ts` is compile-verified only (no live calls until C9+/S12; `NEXT_PUBLIC_API_URL` unset locally); auth Bearer resolves `null` until the C5 JWT plugin client + S6 server verification land; `/unauthorized` exists but nothing routes to it until C8 guards.
 - C6 limits (expected mid-plan): Better Auth sign-up auto-creates a session cookie, but the success screen still routes to `/login` per spec and the public header stays guest-mode until C7/C8 wire `useSession` into the shells; `/login` itself lands at C7 (links 404 until then); photo compression is compile-verified only (no canvas in the headless harness).
+- C7 limits (expected mid-plan): `/api/auth/token` + `/me` role resolution were exercised over HTTP exactly as the page does, but DOM interaction (typing, Google consent screens) was not browser-driven; the public header still renders guest mode until session wiring in shells lands with C8 guards; login SSR shows the session-check spinner (form appears after the client session resolves) — by design, signed-in visitors redirect instead.
 - Resolved at C5: S5's User-mirror `_id: ObjectId` assumption is **correct** — Better Auth's Mongo adapter stores ObjectId-kind `_id`s (verified live). Google provider is env-conditional (activates when OAuth keys are set at C7; login button/UI is C7, registration page is C6). `lib/api.ts` token fetch is implemented (client actions + `/api/auth/token` fallback) but not yet exercised against Express — first real test is S6 with a live JWT.
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): implement registration with imgbb upload`
+- Exact commit message: `feat(client): implement login google auth and redirects`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C7 only, then STOP — gated on owner adding Google OAuth keys to client `.env.local`.
+- Next step: S8 (server) only, then STOP.
