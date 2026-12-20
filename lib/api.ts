@@ -1,0 +1,159 @@
+import { authClient } from "@/lib/auth-client";
+
+/** Base URL of the Express server (NEXT_PUBLIC_API_URL, no trailing slash). */
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly data: unknown;
+
+  constructor(status: number, message: string, data?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
+  /** Plain values are JSON-stringified; FormData/Blob/URLSearchParams/string pass through raw. */
+  body?: unknown;
+  /** Explicit Bearer token override; defaults to the auth client's token. */
+  token?: string | null;
+}
+
+interface TokenResult {
+  data?: { token?: string } | null;
+}
+
+async function getAuthToken(): Promise<string | null> {
+  // The JWT plugin (C5) adds getToken() to the auth client. Until then (or
+  // when signed out) this resolves null and requests go out unauthenticated.
+  const client = authClient as unknown as {
+    getToken?: () => Promise<string | TokenResult | null>;
+  };
+  if (typeof client.getToken !== "function") return null;
+  try {
+    const result = await client.getToken();
+    if (typeof result === "string") return result;
+    return result?.data?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveUrl(path: string): string {
+  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+async function parseBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+function errorMessage(body: unknown, status: number): string {
+  if (
+    body !== null &&
+    typeof body === "object" &&
+    "message" in body &&
+    typeof (body as { message: unknown }).message === "string"
+  ) {
+    return (body as { message: string }).message;
+  }
+  return `Request failed with status ${status}`;
+}
+
+/**
+ * Typed API request helper. Sends `Authorization: Bearer <token>` from the
+ * auth client when signed in, JSON-encodes plain bodies, and throws
+ * `ApiError` (status + server message) for non-2xx or network failures.
+ */
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const { body, token, headers, ...init } = options;
+
+  const finalHeaders = new Headers(headers);
+  finalHeaders.set("Accept", "application/json");
+
+  const bearerToken = token !== undefined ? token : await getAuthToken();
+  if (bearerToken && !finalHeaders.has("Authorization")) {
+    finalHeaders.set("Authorization", `Bearer ${bearerToken}`);
+  }
+
+  let payload: BodyInit | undefined;
+  if (body !== undefined) {
+    if (
+      body instanceof FormData ||
+      body instanceof URLSearchParams ||
+      body instanceof Blob ||
+      typeof body === "string"
+    ) {
+      payload = body;
+    } else {
+      payload = JSON.stringify(body);
+      if (!finalHeaders.has("Content-Type")) {
+        finalHeaders.set("Content-Type", "application/json");
+      }
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(resolveUrl(path), {
+      ...init,
+      headers: finalHeaders,
+      body: payload,
+    });
+  } catch {
+    throw new ApiError(0, "Network error: could not reach the server");
+  }
+
+  const parsed = await parseBody(response);
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(parsed, response.status), parsed);
+  }
+  return parsed as T;
+}
+
+export function apiGet<T>(path: string, options?: ApiRequestOptions): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: options?.method ?? "GET" });
+}
+
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+  options?: ApiRequestOptions,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "POST", body });
+}
+
+export function apiPatch<T>(
+  path: string,
+  body?: unknown,
+  options?: ApiRequestOptions,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "PATCH", body });
+}
+
+export function apiPut<T>(
+  path: string,
+  body?: unknown,
+  options?: ApiRequestOptions,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "PUT", body });
+}
+
+export function apiDelete<T>(
+  path: string,
+  options?: ApiRequestOptions,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "DELETE" });
+}

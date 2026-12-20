@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C3 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C4 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C3** — `feat(client): add public and dashboard app shells` (public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; committed this session — see `git log`).
+- **C4** — `feat(client): add api layer providers and global state pages` (`lib/api.ts` typed fetch + `ApiError`, `lib/types.ts`, QueryClient/Toaster `Providers`, global loading/error/not-found, `/unauthorized`; committed this session — see `git log`).
+- **C3** — `feat(client): add public and dashboard app shells` (`4931660`: public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms).
 - **S5** (server) — `feat(server): add marketplace models and indexes` (`aac6b09` in `pixelmart-server`: User mirror/Category/Product/Order/Payment/Review/SellerApplication + plan indexes created & verified on Atlas). See server `PROJECT_STATUS.md`.
 - **S4** (server) — `feat(server): add middleware and central error handling` (`95867dc` in `pixelmart-server`: CORS allowlist from `CLIENT_URL`, Helmet, secret-free logging, Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
 - **S3** (server) — `feat(server): connect mongodb via mongoose` (`e7f62e7` in `pixelmart-server`: `globalThis`-cached connection, graceful shutdown, DB-aware health; verified live against Atlas).
@@ -16,14 +17,14 @@ Last updated: 2026-12-20 (C3 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C4** — `feat(client): add api layer providers and global state pages` (per master-plan execution order `… → C3 → C4 → C5 → …`): `lib/api.ts` (env base, Bearer from auth client, typed errors), shared types, QueryClient+Toaster providers, global loading/error/not-found + Unauthorized page. Client `.env.local` copy of `MONGODB_URI` still needed later at C5 (not C4). Do C4 only in that session.
+- **C5** — `feat(client): integrate better auth with mongodb adapter` (per master-plan execution order `… → C4 → C5 → S6 → …`). ⚠️ **Gate:** owner must provide client-side `MONGODB_URI` (in `pixelmart-client/.env.local`, server-only there), `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` locally — never in chat. If missing, ask the owner and stop. Do C5 only in that session.
 
 ## Step checklist
 
 - [x] C1 — docs/env template/status tracker
 - [x] C2 — design system + UI primitives + dependencies (`framer-motion recharts sonner zod @tanstack/react-query better-auth`)
 - [x] C3 — public + dashboard shells, static pages
-- [ ] C4 — API layer, providers, global state pages
+- [x] C4 — API layer, providers, global state pages
 - [ ] C5 — Better Auth (MongoDB adapter, JWT plugin) ⚠️ needs `MONGODB_URI, BETTER_AUTH_SECRET, BETTER_AUTH_URL`
 - [ ] C6 — registration (depends S7 ImgBB proxy)
 - [ ] C7 — login + Google + role redirects ⚠️ OAuth keys
@@ -53,7 +54,19 @@ Last updated: 2026-12-20 (C3 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C3
+## Files changed at C4
+
+- `lib/api.ts` — typed API layer: `API_BASE_URL` from `NEXT_PUBLIC_API_URL` (trailing slashes stripped), `apiRequest<T>` + `apiGet/apiPost/apiPatch/apiPut/apiDelete`, `ApiError` (status/message/data, server `{success:false,message}` shape parsed), Bearer token resolved from the auth client (explicit `token` option overrides), plain-object bodies JSON-encoded with `Content-Type`, FormData/Blob/URLSearchParams/string passed raw, network failures wrapped as `ApiError(0, …)` without internal detail.
+- `lib/auth-client.ts` — **minimal** Better Auth browser client (`createAuthClient({})`, exports `useSession/signIn/signOut/signUp`) so `lib/api.ts` can source tokens from it. JWT-plugin client config to fetch tokens (`getToken`, resolved defensively in `lib/api.ts`) is completed at C5; until then requests go out unauthenticated (public endpoints only exist from S12/C9+ anyway).
+- `lib/types.ts` — shared types: role/status/product/payment/order/application unions (mirroring S5 enums), `ApiSuccess/ApiErrorBody/ApiResponse<T>`, `Paginated<T>` (S12 shape), `UserSummary`, `SellerSummary`. (`lib/.gitkeep` removed.)
+- `components/providers.tsx` — client `Providers`: existing `ThemeProvider` + TanStack `QueryClientProvider` (per-session `useState` QueryClient, `staleTime 60s`, `retry 1`) + Sonner `Toaster` (theme-aware via `next-themes`, `top-right`, richColors, close button).
+- `app/layout.tsx` — root now wraps children in `<Providers>` instead of `ThemeProvider` directly (fonts/metadata unchanged).
+- `app/loading.tsx` — global skeleton loading UI (title bars + 6 aspect-[4/3] card skeletons, `aria-busy`).
+- `app/error.tsx` — global error boundary using the **Next 16 `retry` prop** (per `node_modules/next/dist/docs/app/api-reference/file-conventions/error.md`; the legacy `reset` name is gone): logs the error, shows generic message + optional digest (never raw server error copy), Try again (`retry()`) + Go home.
+- `app/not-found.tsx` — global 404 with Home/Explore actions.
+- `app/(public)/unauthorized/page.tsx` — `/unauthorized` page (ShieldAlert, Sign in/Home actions) for C8 wrong-role guards to target; prerendered under the public layout.
+
+History — files changed at C3:
 
 - `components/layout/types.ts` — `ShellUser`/role types + `roleDashboardHref` (buyer/seller/admin → `/dashboard/<role>`). Session wiring lands at C5/C8; shells default to guest.
 - `components/layout/logo.tsx` — PixelMart wordmark (primary-token icon tile + `Pixel`/`Mart` wordmark).
@@ -83,7 +96,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C3)
+## Tests + results (C4)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0.
+- `npm run build` — exit 0 (extra check beyond the C4 gate, to validate the Next 16 `retry` signature + new routes). Routes: `/`, `/about`, `/contact`, `/privacy`, `/terms`, `/unauthorized` (+ `/_not-found`) all static.
+- No live API calls were made at C4: the client has no `.env.local` (`NEXT_PUBLIC_API_URL` unset → base `""`), the auth client has no server/JWT plugin yet (C5), and no data endpoints exist server-side until S6+. The API helper is compile-verified only; first live exercise is C9+/S12 against the real server.
+
+History — C3 tests: typecheck/lint/build exit 0; routes `/`, `/about`, `/contact`, `/privacy`, `/terms` prerendered.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0.
 - `npm run build` — exit 0 (run additionally at C3 to prove the route-group move/layouts compile; builds are milestone-gated at C5/C12/C21/C30). Route table: `/`, `/about`, `/contact`, `/privacy`, `/terms` all prerendered static. No `/dashboard/*` route yet (layout only, pages start C18) — expected.
@@ -104,8 +123,8 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Env needs
 
-- C3 needed **no secret values and no env reads** (guest-mode shells; session wiring is C5/C8). `.env.example` files contain names only. Owner must never paste secrets in chat.
-- Upcoming gates (see `ENV_SETUP.md`): **S2 next** `MONGODB_URI` in server `.env` (+ client `.env.local` copy needed at C5), C5 `BETTER_AUTH_SECRET/URL`, S7 `IMGBB_API_KEY`, C7 Google OAuth keys, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- C4 needed **no secret values**. Runtime base URL is `NEXT_PUBLIC_API_URL` (public, unset locally so far — set it in client `.env.local` when calls go live at C9+, or leave empty only for same-origin dev). Auth Bearer tokens resolve to `null` until the C5 JWT plugin client lands. `.env.example` files contain names only. Owner must never paste secrets in chat.
+- Upcoming gates (see `ENV_SETUP.md`): **C5 next** owner provides client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` locally (⚠️ stop and ask if missing), S7 `IMGBB_API_KEY`, C7 Google OAuth keys, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
 
 ## Known issues
 
@@ -113,10 +132,11 @@ History — C1 tests: typecheck/lint exit 0.
 - **Until S1 adds a server `.gitignore`, do not create `pixelmart-server/.env`** — it would not be ignored by git.
 - Resolved at C2: Inter replaces Geist Sans (Geist Mono kept); Plan-3 tokens replace shadcn defaults. Two derived shades (light muted-fg `#696E82`, dark primary-hover `#C9C1FF`) deviate from raw plan hexes solely to pass AA — see `globals.css` comments + Tests above. Locked light primary `#7563ED` kept exact at 4.41:1 with white text (see Tests).
 - C3 shell limits (expected mid-plan): Navbar/dashboard renders guest mode until C5 session + C8 guards wire `ShellUser`/`onLogout`; dashboard nav currently shows **all** workspace groups (C8 filters by role); links to `/explore`, `/become-seller`, `/login`, `/register`, and `/dashboard/*` 404 until their owning steps (C12/C17/C7/C6/C18+); home is still the template placeholder inside the public layout (hero is C9); Contact page is static `mailto:` cards (no form backend exists in the plan); admin navy sidebar styling arrives with the admin shell work at C26 (generic shell uses `bg-sidebar` tokens). Known issue carried from C2: light primary `#7563ED` at 4.41:1 with white text (locked token kept exact).
+- C4 limits (expected mid-plan): `lib/api.ts` is compile-verified only (no live calls until C9+/S12; `NEXT_PUBLIC_API_URL` unset locally); auth Bearer resolves `null` until the C5 JWT plugin client + S6 server verification land; `/unauthorized` exists but nothing routes to it until C8 guards.
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add public and dashboard app shells`
-- `Git committed: YES` — owner instruction this session ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C2 `adbfee9`, S5 sync `df6f1c8`.)
-- Next step: C4 only, then STOP.
+- Exact commit message: `feat(client): add api layer providers and global state pages`
+- `Git committed: YES` — owner instruction this session ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C3 `4931660`, C3 server sync `96052e7`.)
+- Next step: C5 only, then STOP — gated on owner providing client `.env.local` secrets locally.
