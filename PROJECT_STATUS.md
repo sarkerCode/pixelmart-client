@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S6 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S7 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S6** (server) — `feat(server): add jwt verification and rbac middleware` (`59fc1f3` in `pixelmart-server`: JWKS `verifyToken` via `jose`, DB-current role/status authorization, buyer/seller/admin guards, ownership helpers; verified live with a real C5 JWT). Server README/ARCHITECTURE now document the flow (architecture copied identical here). See server `PROJECT_STATUS.md`.
+- **S7** (server) — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e` in `pixelmart-server`: `/api/users/me` whitelist profile, public seller profile, admin list/role/status with last-active-admin guard, `POST /api/uploads/imgbb` magic-byte-validated proxy; 29/29 live checks pass). Server env gates resolved (`IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` all set locally). See server `PROJECT_STATUS.md`.
+- **S6** (server) — `feat(server): add jwt verification and rbac middleware` (`59fc1f3` in `pixelmart-server`: JWKS `verifyToken` via `jose`, DB-current role/status authorization, buyer/seller/admin guards, ownership helpers; verified live with a real C5 JWT). Server README/ARCHITECTURE document the flow (architecture copied identical here).
 - **C5** — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3`: Better Auth server + MongoDB adapter + JWT plugin + role/status additionalFields, `[...all]` route, JWT client plugin; build + live auth checks pass).
 - **C4** — `feat(client): add api layer providers and global state pages` (`9d2dcde`: `lib/api.ts` typed fetch + `ApiError`, `lib/types.ts`, QueryClient/Toaster `Providers`, global loading/error/not-found, `/unauthorized`).
 - **C3** — `feat(client): add public and dashboard app shells` (`4931660`: public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms).
@@ -19,7 +20,7 @@ Last updated: 2026-12-20 (S6 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S7** (server, per master-plan execution order `… → S6 → S7 → C6 → …`) — `feat(server): add user profile admin users and imgbb proxy`. ⚠️ **Gates:** owner must add server `.env` `BETTER_AUTH_URL=http://localhost:3000` + `CLIENT_URL=http://localhost:3000` (currently missing on the server — protected routes fail closed until set) and provide `IMGBB_API_KEY` locally (never in chat) for the ImgBB proxy part. Do S7 only in that session.
+- **C6** — `feat(client): implement registration with imgbb upload` (per master-plan execution order `… → S7 → C6 → C7 → …`): name/email/photo/password registration, photo via the S7 ImgBB proxy (client-compressed <4MB), zod password rules (≥1 upper, ≥1 lower, ≥6 chars) + confirm match, field errors + toasts, success → login link, **no role selector**. Depends on S7 proxy (done). Do C6 only in that session.
 
 ## Step checklist
 
@@ -157,4 +158,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): integrate better auth with mongodb adapter` (C5 step; this sync commit is `docs(client): update project status after s6 server jwt`)
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hashes are in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S7 (server) only, then STOP — gated on owner env actions above.
+- Next step: C6 only, then STOP.
