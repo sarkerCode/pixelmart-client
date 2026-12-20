@@ -1,17 +1,18 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C2 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S2 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C2** — `feat(client): establish brand design system and ui primitives` (Plan-3 tokens, Inter, 11 new shadcn primitives, design-system dependencies; committed in this repo — see `git log`).
+- **S2** (server) — `chore(server): add env config and validation` (`1953978` in `pixelmart-server`: central typed env via dotenv, fail-fast validation, secrets never logged; owner `MONGODB_URI` gate resolved in gitignored server `.env`). See server `PROJECT_STATUS.md`.
+- **C2** — `feat(client): establish brand design system and ui primitives` (`adbfee9`: Plan-3 tokens, Inter, 11 new shadcn primitives, design-system dependencies).
 - **S1** (server) — `chore(server): initialize express typescript backend` (`47e7342` in `pixelmart-server`: Express+TS strict skeleton, `GET /api/health` verified 200, dev/build/start scripts, `.gitignore`). See server `PROJECT_STATUS.md`.
 - **C1** — `docs(client): add handoff docs env template and status tracker` (`17d3c30` in this repo; server mirror `6f24707`).
 - Before C1: only the pre-existing `941c0c7 feat: initial commit` (Next.js 16.5.1 App Router, React 19.3.1, TS strict, Tailwind 4, shadcn/ui Base UI, only `button.tsx` + `theme-provider.tsx`, Geist Sans/Mono fonts).
 
 ## Next checkpoint
 
-- **S2** (server) — `chore(server): add env config and validation` (per master-plan execution order `… → C2 → S2 → …`). ⚠️ **Gate:** S2 needs the owner to provide `MONGODB_URI` locally in `pixelmart-server/.env` (never in chat). If it is not set, ask the owner and stop that integration per master plan §7. Do S2 only in that session.
+- **S3** (server) — `feat(server): connect mongodb via mongoose` (per master-plan execution order `… → S2 → S3 → …`): `globalThis`-cached connection, graceful shutdown, health reflects DB. Server `MONGODB_URI` already set locally; client `.env.local` copy still needed later at C5. Do S3 only in that session.
 
 ## Step checklist
 
@@ -95,4 +96,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): establish brand design system and ui primitives`
 - `Git committed: YES` — owner instruction this session ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C1 `17d3c30`/`6f24707`, S1 sync `2e5f8fe`.)
-- Next step: S2 (server) only, then STOP — gated on owner providing `MONGODB_URI` locally.
+- Next step: S3 (server) only, then STOP (`MONGODB_URI` gate already resolved for the server).
