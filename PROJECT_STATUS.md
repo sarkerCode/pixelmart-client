@@ -1,15 +1,16 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C1 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S1 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C1** — `docs(client): add handoff docs env template and status tracker` (this step; implemented, **not committed** — `Git committed: NO`).
+- **S1** (server) — `chore(server): initialize express typescript backend` (`47e7342` in `pixelmart-server`: Express+TS strict skeleton, `GET /api/health` verified 200, dev/build/start scripts, `.gitignore`). See server `PROJECT_STATUS.md`.
+- **C1** — `docs(client): add handoff docs env template and status tracker` (`17d3c30` in this repo; server mirror `6f24707`).
 - Before C1: only the pre-existing `941c0c7 feat: initial commit` (Next.js 16.5.1 App Router, React 19.3.1, TS strict, Tailwind 4, shadcn/ui Base UI, only `button.tsx` + `theme-provider.tsx`, Geist Sans/Mono fonts).
 
 ## Next checkpoint
 
-- **S1** — `chore(server): initialize express typescript backend` (per master-plan execution order `C1 → S1 → C2 → …`). Do S1 only next; do not start C2 in the same session.
+- **C2** — `feat(client): establish brand design system and ui primitives` (per master-plan execution order `C1 → S1 → C2 → S2 → …`). Do C2 only next; do not start S2 in the same session. Following server step after C2 is S2 (⚠️ owner `MONGODB_URI` gate).
 
 ## Step checklist
 
@@ -77,5 +78,5 @@ Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 ## Handoff
 
 - Exact commit message: `docs(client): add handoff docs env template and status tracker`
-- `Git committed: NO` (owner commits; server docs mirrors are dirty in `pixelmart-server/` and root pointers are in the non-repo workspace).
-- Next step: S1 only, then STOP.
+- `Git committed: YES` — C1 committed as `17d3c30` (client) / `6f24707` (server mirror) after the owner instructed "now commit it and go further" (overrides the plan's default never-commit handoff). This sync note was committed separately as a docs status update.
+- Next step: C2 only, then STOP.
