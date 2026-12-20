@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C5 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S6 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C5** — `feat(client): integrate better auth with mongodb adapter` (Better Auth server + MongoDB adapter + JWT plugin + role/status additionalFields, `[...all]` route, JWT client plugin; build + live auth checks pass — committed this session, see `git log`).
+- **S6** (server) — `feat(server): add jwt verification and rbac middleware` (`59fc1f3` in `pixelmart-server`: JWKS `verifyToken` via `jose`, DB-current role/status authorization, buyer/seller/admin guards, ownership helpers; verified live with a real C5 JWT). Server README/ARCHITECTURE now document the flow (architecture copied identical here). See server `PROJECT_STATUS.md`.
+- **C5** — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3`: Better Auth server + MongoDB adapter + JWT plugin + role/status additionalFields, `[...all]` route, JWT client plugin; build + live auth checks pass).
 - **C4** — `feat(client): add api layer providers and global state pages` (`9d2dcde`: `lib/api.ts` typed fetch + `ApiError`, `lib/types.ts`, QueryClient/Toaster `Providers`, global loading/error/not-found, `/unauthorized`).
 - **C3** — `feat(client): add public and dashboard app shells` (`4931660`: public Navbar/Footer, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms).
 - **S5** (server) — `feat(server): add marketplace models and indexes` (`aac6b09` in `pixelmart-server`: User mirror/Category/Product/Order/Payment/Review/SellerApplication + plan indexes created & verified on Atlas). See server `PROJECT_STATUS.md`.
@@ -18,7 +19,7 @@ Last updated: 2026-12-20 (C5 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S6** (server, per master-plan execution order `… → C5 → S6 → S7 → C6 → …`) — `feat(server): add jwt verification and rbac middleware`. C5 JWT plugin is live (verified: `/api/auth/token` + `/api/auth/jwks`), so S6 can verify real tokens via JWKS from the client origin. Do S6 only in that session.
+- **S7** (server, per master-plan execution order `… → S6 → S7 → C6 → …`) — `feat(server): add user profile admin users and imgbb proxy`. ⚠️ **Gates:** owner must add server `.env` `BETTER_AUTH_URL=http://localhost:3000` + `CLIENT_URL=http://localhost:3000` (currently missing on the server — protected routes fail closed until set) and provide `IMGBB_API_KEY` locally (never in chat) for the ImgBB proxy part. Do S7 only in that session.
 
 ## Step checklist
 
@@ -154,6 +155,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): integrate better auth with mongodb adapter`
-- `Git committed: YES` — owner instruction this session ("Commit finnished work and continue") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C4 `9d2dcde`, C4 server sync `0fc2dfd`.) The real client `.env.local` was never staged (gitignored).
-- Next step: S6 (server) only, then STOP.
+- Exact commit message: `feat(client): integrate better auth with mongodb adapter` (C5 step; this sync commit is `docs(client): update project status after s6 server jwt`)
+- `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hashes are in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: S7 (server) only, then STOP — gated on owner env actions above.
