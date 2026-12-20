@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S4 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S5 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S4** (server) — `feat(server): add middleware and central error handling` (`95867dc` in `pixelmart-server`: CORS allowlist from `CLIENT_URL`, Helmet, secret-free logging, Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed). See server `PROJECT_STATUS.md`.
+- **S5** (server) — `feat(server): add marketplace models and indexes` (`aac6b09` in `pixelmart-server`: User mirror/Category/Product/Order/Payment/Review/SellerApplication + plan indexes created & verified on Atlas). See server `PROJECT_STATUS.md`.
+- **S4** (server) — `feat(server): add middleware and central error handling` (`95867dc` in `pixelmart-server`: CORS allowlist from `CLIENT_URL`, Helmet, secret-free logging, Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
 - **S3** (server) — `feat(server): connect mongodb via mongoose` (`e7f62e7` in `pixelmart-server`: `globalThis`-cached connection, graceful shutdown, DB-aware health; verified live against Atlas).
 - **S2** (server) — `chore(server): add env config and validation` (`1953978` in `pixelmart-server`: central typed env via dotenv, fail-fast validation, secrets never logged; owner `MONGODB_URI` gate resolved in gitignored server `.env`).
 - **C2** — `feat(client): establish brand design system and ui primitives` (`adbfee9`: Plan-3 tokens, Inter, 11 new shadcn primitives, design-system dependencies).
@@ -14,7 +15,7 @@ Last updated: 2026-12-20 (S4 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S5** (server) — `feat(server): add marketplace models and indexes` (per master-plan execution order `… → S4 → S5 → …`): User mirror, Category, Product, Order, Payment, Review, SellerApplication + plan indexes. Client `.env.local` `MONGODB_URI` copy still needed later at C5. Do S5 only in that session.
+- **C3** — `feat(client): add public and dashboard app shells` (per master-plan execution order `… → S5 → C3 → C4 → C5 → …`): role-aware public Navbar/Footer, dashboard layout shell, static About/Contact/Privacy/Terms pages. Auth/session wiring itself arrives at C4/C5/C8 — C3 is shells + static pages only. Client `.env.local` `MONGODB_URI` copy still needed later at C5. Do C3 only in that session.
 
 ## Step checklist
 
@@ -98,4 +99,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): establish brand design system and ui primitives`
 - `Git committed: YES` — owner instruction this session ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. (History: C1 `17d3c30`/`6f24707`, S1 sync `2e5f8fe`.)
-- Next step: S5 (server) only, then STOP.
+- Next step: C3 only, then STOP.
