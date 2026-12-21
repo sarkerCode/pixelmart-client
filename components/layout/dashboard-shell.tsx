@@ -42,9 +42,14 @@ interface NavGroup {
 
 /**
  * Shell navigation for every planned workspace page (C18–C29).
- * Pre-auth preview at C3: all groups are rendered; the C8 role guards
- * will filter these by the signed-in user's role.
+ * When a user is supplied (C8 session wiring) only their role's group
+ * (plus Overview) is shown; without one all groups render as a preview.
  */
+const ROLE_GROUP_HEADING: Record<NonNullable<ShellUser["role"]>, string> = {
+  buyer: "Buyer workspace",
+  seller: "Seller workspace",
+  admin: "Admin console",
+};
 const NAV_GROUPS: NavGroup[] = [
   {
     heading: "Overview",
@@ -117,6 +122,13 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const title = titleForPath(pathname);
+  const visibleGroups = user
+    ? NAV_GROUPS.filter(
+        (group) =>
+          group.heading === "Overview" ||
+          group.heading === ROLE_GROUP_HEADING[user.role],
+      )
+    : NAV_GROUPS;
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -138,7 +150,7 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
       </div>
 
       <nav aria-label="Dashboard" className="flex-1 space-y-6 overflow-y-auto p-3">
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.heading}>
             <h2 className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {group.heading}

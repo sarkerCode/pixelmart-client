@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S8 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C8 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C8** — `feat(client): add reload-safe role route guards` (buyer/seller/admin segment guards + auth-profile provider + session-wired shells; skeleton while pending, blocked screen, wrong-role → `/unauthorized`; browser-verified direct-nav + refresh per role — committed this session, see `git log`).
 - **S8** (server) — `feat(server): add category management api` (`2cbc515` in `pixelmart-server`: public active-only list, admin create/rename/activate/deactivate with 409 duplicates, `assertCategoryActive` for S10; 23/23 live checks pass). See server `PROJECT_STATUS.md`.
 - **C7** — `feat(client): implement login google auth and redirects` (`f63324b`: `/login` email/password + Google, session-aware redirect by current DB role, sanitized `returnTo`, blocked-user sign-out, no forgot-password per brief).
 - **C6** — `feat(client): implement registration with imgbb upload` (`4ca8335`: `/register` page, zod ≥6 + upper + lower + confirm-match, client photo compression, S7 ImgBB proxy upload + profile patch, toasts/field errors, success → login link, no role selector).
@@ -23,7 +24,7 @@ Last updated: 2026-12-20 (S8 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **C8** — `feat(client): add reload-safe role route guards` (per master-plan execution order `… → S8 → C8 → S9 → …`): buyer/seller/admin route-group wrappers — skeleton while `useSession` pending (never redirect-to-login on refresh), blocked-user screen, wrong-role → `/unauthorized`. Direct-nav + refresh tests per role. Do C8 only in that session.
+- **S9** (server, per master-plan execution order `… → C8 → S9 → S10 → …`) — `feat(server): add seller application workflow`: buyer submit (no duplicate pending) + own status; admin list/detail, approve → atomically role=`seller` + approved, reject with reason. No new secrets. Do S9 only in that session.
 
 ## Step checklist
 
@@ -34,7 +35,7 @@ Last updated: 2026-12-20 (S8 session sync). Canonical plan: `C:\Users\RuKu\.open
 - [x] C5 — Better Auth (MongoDB adapter, JWT plugin) — gate resolved (owner set client `.env.local` names)
 - [x] C6 — registration (depends S7 ImgBB proxy)
 - [x] C7 — login + Google + role redirects (owner OAuth keys provided locally)
-- [ ] C8 — reload-safe role guards
+- [x] C8 — reload-safe role guards
 - [ ] C9 — hero + search
 - [ ] C10 — ProductCard + home discovery (depends S12)
 - [ ] C11 — home rest + AI widget (depends S17)
@@ -60,7 +61,18 @@ Last updated: 2026-12-20 (S8 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C7
+## Files changed at C8
+
+- `components/auth/auth-profile-provider.tsx` — session→DB-profile context: `useSession` pending stays `pending` (skeleton, never a login redirect); resolved session fetches current `GET /api/users/me` (DB role/status, not JWT snapshot) → `ready` profile / `blocked` (403) / `error`; no session → `unauthenticated`. Derived rendering state (no setState-in-effect).
+- `components/auth/role-guard.tsx` — per-role guard + `GuardSkeleton` + `BlockedScreen`: pending/unauthenticated → skeleton (unauthenticated resolved → `/login?returnTo=<path>`), blocked → blocked screen (Sign out/Home, dashboard content never rendered), error → retry card, wrong role → `/unauthorized`, matching role → children.
+- `components/auth/dashboard-auth-shell.tsx` — authenticated dashboard frame inside the provider: full-shell skeleton while pending, login redirect (with `returnTo`) when resolved-unauthenticated, blocked screen, error card; otherwise `DashboardShell` with the DB profile + logout (sign-out → `/login`).
+- `app/dashboard/layout.tsx` — now `AuthProfileProvider` + `DashboardAuthShell`. New segment layouts `app/dashboard/{buyer,seller,admin}/layout.tsx` — each wraps children in `RoleGuard` for its role. (No segment pages yet — they arrive C18/C21/C26; routes 404 until then, guards still mount around them.)
+- `components/layout/dashboard-shell.tsx` — nav groups now filtered by the signed-in user's role (Overview + own workspace only; all groups only in guest preview).
+- `components/layout/public-header.tsx` — session-wired: internal `useSession` drives Dashboard-by-role + Logout (sign-out → home) when no props are passed; pulse placeholder while pending. Display role comes from the BA session (fresh DB-backed); authorization decisions remain server/DB-based in guards.
+- `components/layout/types.ts` — `ShellUser` gains optional `image`.
+- Temporary placeholder dashboard pages used **only** for browser testing were deleted before commit (not part of this change).
+
+History — files changed at C7:
 
 - `components/auth/login-form.tsx` — login client form: email/password (zod email format + required password, field errors + banner + toasts, submit spinner), **Google button** (`signIn.social` → accounts.google.com; callback = sanitized `returnTo` or `/login`, where the session effect then resolves the role dashboard), **no forgot-password link** (per brief). Session-aware destinations: already-signed-in visits (reload/Google callback) show a `Checking your session...` state while resolving, then redirect — `returnTo` wins when present, otherwise current DB role from `GET /api/users/me` (never the JWT snapshot) maps buyer/seller/admin → `/dashboard/<role>`; blocked accounts (403 from `/me`) are signed out with an explanatory error. `returnTo` is sanitized to same-site absolute paths only (rejects `//host`, backslashes, absolute URLs, and login/register loops). Single-flight redirect guard prevents double navigation.
 - `app/(public)/login/page.tsx` — server page wrapper: `metadata.title = "Sign in"`, reads `searchParams.returnTo` server-side (Next 16 Promise prop) and passes it to the form — avoiding `useSearchParams` CSR-bailout so the form shell server-renders (route is dynamic `ƒ`).
@@ -122,7 +134,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C7)
+## Tests + results (C8)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (twice: once with temporary placeholder dashboard pages for browser testing, once on the committed tree — final route table has no `/dashboard/*` pages yet, as expected). Note: Next's CLI auto-edited `AGENTS.md` during build (heading level + upgrade-reminder block); reverted with `git checkout` to keep the C1 verbatim block — future builds may do this again, check `git status` before committing.
+- **Browser-tested (in-app browser, built servers, temporary placeholder pages since removed):** unauthenticated direct nav to `/dashboard/buyer` → `/login?returnTo=%2Fdashboard%2Fbuyer`; buyer login via preserved returnTo → buyer marker, **reload stays** on buyer (no login bounce); buyer direct-nav seller → `/unauthorized` with no seller content; seller login (returnTo) + reload pass; admin login + reload pass, admin→buyer direct nav → `/unauthorized`; blocked-user login → stays on `/login` with blocked message; mid-session block (DB status flip while signed in) + reload → blocked screen, no dashboard content leaked. All 4 test users cleaned up from the DB afterwards.
+- Env finding during testing: guards need `NEXT_PUBLIC_API_URL` in the client bundle — without it `/api/users/me` resolves against the Next origin (404) and the guard shows its error state (observed live, then fixed for the test by rebuilding with the env injected). **Owner action:** set `NEXT_PUBLIC_API_URL` in `pixelmart-client/.env.local` to the server origin you run locally (e.g. `http://localhost:5000` for the server default port, no trailing slash) and rebuild/restart the client; production uses the Vercel server domain.
+
+History — C7 tests: typecheck/lint/build exit 0; live harness backend/auth sequence passed (13 PASS + HTML assertion explained by session-pending SSR spinner; Google initiation verified).
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0 (after refactoring the session-effect redirect through a pure destination resolver — the direct-call version tripped `react-hooks/set-state-in-effect`). `npm run build` — exit 0; `/login` is dynamic (ƒ, server-read `returnTo`).
 - Live harness (temp script outside repo, deleted after; built Next + built API): backend/auth sequence **all PASS** — wrong password 401, correct sign-in 200 + cookie, JWT obtained, `/me` role resolution buyer→seller after DB change (the exact calls the login page makes), blocked user → 403 (page signs out on this), Google initiation → `accounts.google.com` URL with `client_id` (real OAuth consent flow not completed headlessly), cleanup verified. The one harness assertion that "failed" expected form text in prerendered HTML: targeted re-check confirmed SSR intentionally renders the `Checking your session...` spinner (`useSession` pending) — the form appears client-side for guests and signed-in users are redirected instead. No browser DOM interaction was driven.
@@ -170,7 +188,8 @@ History — C1 tests: typecheck/lint exit 0.
 
 - C5 gate resolved: owner set client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` (names verified present, values never printed/read by the agent). Auth server code reads them server-side only; `lib/auth.ts` must never be imported by client components.
 - Resolved at C7: owner added client `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (name-verified present; Google initiation live-verified). Production still needs the prod callback `https://<client-domain>/api/auth/callback/google` added in Google Console + envs set on Vercel (C30 checklist).
-- Upcoming gates (see `ENV_SETUP.md`): S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. `NEXT_PUBLIC_API_URL` still unset locally — set it in client `.env.local` when API calls go live (C9+ tests).
+- Upcoming gates (see `ENV_SETUP.md`): S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- ⚠️ **Owner action (found at C8):** add `NEXT_PUBLIC_API_URL=http://localhost:5000` (or your server port, no trailing slash) to `pixelmart-client/.env.local`, then rebuild/restart the client — without it the C8 guards' `/api/users/me` calls resolve against the Next origin and dashboard routes show the guard error state (public pages unaffected).
 
 ## Known issues
 
@@ -181,11 +200,12 @@ History — C1 tests: typecheck/lint exit 0.
 - C4 limits (expected mid-plan): `lib/api.ts` is compile-verified only (no live calls until C9+/S12; `NEXT_PUBLIC_API_URL` unset locally); auth Bearer resolves `null` until the C5 JWT plugin client + S6 server verification land; `/unauthorized` exists but nothing routes to it until C8 guards.
 - C6 limits (expected mid-plan): Better Auth sign-up auto-creates a session cookie, but the success screen still routes to `/login` per spec and the public header stays guest-mode until C7/C8 wire `useSession` into the shells; `/login` itself lands at C7 (links 404 until then); photo compression is compile-verified only (no canvas in the headless harness).
 - C7 limits (expected mid-plan): `/api/auth/token` + `/me` role resolution were exercised over HTTP exactly as the page does, but DOM interaction (typing, Google consent screens) was not browser-driven; the public header still renders guest mode until session wiring in shells lands with C8 guards; login SSR shows the session-check spinner (form appears after the client session resolves) — by design, signed-in visitors redirect instead.
+- C8 limits (expected mid-plan): segment layouts exist but their pages arrive at C18/C21/C26 (`/dashboard/*` 404s until then; guards mount around the 404 too); dashboard nav groups are role-filtered now; header display role comes from the BA session while guard authorization always uses current DB state via `/api/users/me`; requires `NEXT_PUBLIC_API_URL` in the client bundle (see Env needs). Next.js build may auto-edit `AGENTS.md` (agent-upgrade block) — revert before committing (done at C8).
 - Resolved at C5: S5's User-mirror `_id: ObjectId` assumption is **correct** — Better Auth's Mongo adapter stores ObjectId-kind `_id`s (verified live). Google provider is env-conditional (activates when OAuth keys are set at C7; login button/UI is C7, registration page is C6). `lib/api.ts` token fetch is implemented (client actions + `/api/auth/token` fallback) but not yet exercised against Express — first real test is S6 with a live JWT.
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): implement login google auth and redirects`
+- Exact commit message: `feat(client): add reload-safe role route guards`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C8 only, then STOP.
+- Next step: S9 (server) only, then STOP.

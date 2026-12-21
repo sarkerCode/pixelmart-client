@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 
-import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { AuthProfileProvider } from "@/components/auth/auth-profile-provider";
+import { DashboardAuthShell } from "@/components/auth/dashboard-auth-shell";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <AuthProfileProvider>
+      <DashboardAuthShell>{children}</DashboardAuthShell>
+    </AuthProfileProvider>
+  );
 }

@@ -2,15 +2,17 @@
 
 import { LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
 import {
   roleDashboardHref,
   type ShellUser,
+  type ShellUserRole,
 } from "@/components/layout/types";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -19,21 +21,47 @@ const NAV_LINKS = [
   { label: "Become a Seller", href: "/become-seller" },
 ] as const;
 
-interface PublicHeaderProps {
-  /** Guest mode until session wiring lands (C5/C8). */
-  user?: ShellUser | null;
-  /** Required to show Logout; supplied by the auth layer at C5. */
-  onLogout?: () => void;
+const KNOWN_ROLES: ShellUserRole[] = ["buyer", "seller", "admin"];
+
+/** Session-driven user summary for the nav (access control lives in C8 guards). */
+function shellUserFromSession(sessionUser: {
+  name?: string | null;
+  email?: string | null;
+  role?: unknown;
+} | null | undefined): ShellUser | null {
+  if (!sessionUser) return null;
+  const role = KNOWN_ROLES.find((known) => known === sessionUser.role) ?? "buyer";
+  return {
+    name: sessionUser.name ?? undefined,
+    email: sessionUser.email ?? undefined,
+    role,
+  };
 }
 
-export function PublicHeader({ user, onLogout }: PublicHeaderProps) {
+export function PublicHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session, isPending } = useSession();
+  const user = shellUserFromSession(
+    session?.user as { name?: string; email?: string; role?: unknown } | undefined,
+  );
+  const onLogout = async () => {
+    await signOut().catch(() => undefined);
+    setMobileOpen(false);
+    router.replace("/");
+    router.refresh();
+  };
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  const authLinks = (
+  const authLinks = isPending ? (
+    <span
+      aria-hidden
+      className="h-8 w-32 animate-pulse rounded-lg bg-muted"
+    />
+  ) : (
     <>
       {user ? (
         <>
@@ -51,10 +79,7 @@ export function PublicHeader({ user, onLogout }: PublicHeaderProps) {
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                setMobileOpen(false);
-                onLogout();
-              }}
+              onClick={() => void onLogout()}
             >
               <LogOut aria-hidden />
               Logout

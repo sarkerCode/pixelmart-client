@@ -7,6 +7,7 @@ export type ShellUserRole = "buyer" | "seller" | "admin";
 export interface ShellUser {
   name?: string;
   email?: string;
+  image?: string | null;
   role: ShellUserRole;
 }
 
