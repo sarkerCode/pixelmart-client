@@ -81,7 +81,9 @@ export function LoginForm({
     | { kind: "error" };
 
   const resolveDestination = useCallback(async (): Promise<Destination> => {
-    if (returnTo) return { kind: "returnTo", path: returnTo };
+    // Bare "/dashboard" has no index page yet: fall through to the role
+    // dashboard instead of landing on its 404.
+    if (returnTo && returnTo !== "/dashboard") return { kind: "returnTo", path: returnTo };
     try {
       // Current DB role from the server (never the JWT snapshot) decides
       // the dashboard; a blocked account is signed back out immediately.

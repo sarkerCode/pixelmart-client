@@ -39,7 +39,7 @@ function ShellSkeleton() {
 export function DashboardAuthShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile } = useAuthProfile();
+  const { status, profile, retry } = useAuthProfile();
 
   useEffect(() => {
     if (status !== "unauthenticated") return;
@@ -75,7 +75,7 @@ export function DashboardAuthShell({ children }: { children: ReactNode }) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center">
-            <Button type="button" onClick={() => router.refresh()}>
+            <Button type="button" onClick={retry}>
               Try again
             </Button>
           </CardContent>

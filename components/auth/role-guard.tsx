@@ -71,7 +71,7 @@ export function RoleGuard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile } = useAuthProfile();
+  const { status, profile, retry } = useAuthProfile();
 
   const isWrongRole = status === "ready" && profile !== null && profile.role !== allowedRole;
 
@@ -104,7 +104,7 @@ export function RoleGuard({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center">
-          <Button type="button" onClick={() => router.refresh()}>
+          <Button type="button" onClick={retry}>
             Try again
           </Button>
         </CardContent>
