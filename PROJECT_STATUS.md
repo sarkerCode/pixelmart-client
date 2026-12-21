@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C12 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C12** — `feat(client): implement explore search filter sort pagination` (`/explore` grid with URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear-filters, empty/error states; browser-verified incl. reload persistence; build milestone passed) — committed this session, see `git log`.
+- **C13** — `feat(client): build product details page` (`/products/[id]` server-fetched, gallery, full details, seller link, rating summary, guest-aware buy actions, approved-only 404; browser-verified) — committed this session, see `git log`.
+- **C12** — `feat(client): implement explore search filter sort pagination` (`c25b197`: `/explore` grid with URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear-filters, empty/error states; browser-verified incl. reload persistence; build milestone passed).
 - **C11** — `feat(client): complete home sections and ai recommendations` (`6cb5930`: Featured Creators + latest 4 reviews from `/api/home`, AI widget backed by S17 (live Gemini verified in the browser), Why PixelMart, How It Works, Become-a-Seller CTA).
 - **S17** (server) — `feat(server): add gemini ai recommendation endpoint` (`e644724` in `pixelmart-server`: `POST /api/ai/recommend` approved-catalog prompt → Gemini → DB id re-validation → public DTOs with graceful fallbacks; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models). Rechecked before commit (no defects; tsc/build pass).
 - **C10** — `feat(client): add product card and home discovery sections` (`775d645`: `ProductCard` equal-height aspect-[4/3] + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states).
@@ -33,7 +34,7 @@ Last updated: 2026-12-20 (C12 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C13** — `feat(client): build product details page` (per master-plan execution order `… → C12 → C13 → S13 → …`): `/products/[id]` gallery/previews, short+full description, price/discount, seller link, rating+reviews summary, fileType/fileSize, tags, updatedAt; Buy Now/Add to Cart (guest → login with `returnTo`); approved-only (404 otherwise). Do C13 only in that session.
+- **S13** (server, per master-plan execution order `… → C13 → S13 → C14 → …`) — `feat(server): add orders api with server price validation`: order create from cart items with prices/discounts **recomputed from the DB**, unapproved/own products rejected, item snapshots; buyer own-only list/detail. No new secrets. Do S13 only in that session.
 
 ## Step checklist
 
@@ -49,7 +50,7 @@ Last updated: 2026-12-20 (C12 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C10 — ProductCard + home discovery (depends S12)
 - [x] C11 — home rest + AI widget (depends S17)
 - [x] C12 — explore (build milestone)
-- [ ] C13 — product details
+- [x] C13 — product details
 - [ ] C14 — cart + checkout
 - [ ] C15 — Stripe flow + result pages (depends S14)
 - [ ] C16 — review interface
@@ -70,7 +71,14 @@ Last updated: 2026-12-20 (C12 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C12
+## Files changed at C13
+
+- `app/(public)/products/[id]/page.tsx` (server) — fetches the S12 approved-only public detail with `cache: "no-store"`; 404 → `notFound()` (real 404 page), API unreachable → error card with Explore link; `generateMetadata` (product name/description). Renders breadcrumb, gallery, badges (fileType, rating or No-reviews, sold), name, short description, price/discount + % off, buy actions, seller card (avatar/initials → `/sellers/:id` + verified icon), meta grid (file type, formatted file size, updated date, rating), full description + tag badges, and a reviews summary card (avg + stars + count, "verified reviews" note, review button disabled until C16/S15).
+- `components/product/product-gallery.tsx` (client) — main `aspect-[4/3]` image + thumbnail tablist (state only, no motion lib), placeholder when no previews.
+- `components/product/buy-actions.tsx` (client) — Buy Now / Add to Cart: guest (session resolved) → Sonner info + `/login?returnTo=/products/:id`; signed-in acknowledged via toast (cart/checkout are C14/C15); disabled while session pending.
+- No new dependencies.
+
+History — files changed at C12:
 
 - `app/(public)/explore/page.tsx` (server) — metadata `Explore`, Suspense fallback (filter panel + card skeletons) around the client content (needed because it reads `useSearchParams`).
 - `components/explore/explore-content.tsx` (client) — URL is the single source of truth (`searchParams`): debounced search draft (400ms, falls back to URL value so back/forward and clear stay in sync without effect-driven state), category select (active categories from S8), min/max price inputs (commit on blur/Enter), rating and fileType selects (current off-list fileType still offered), sort select, page param; every change `router.replace`s the query (`page` reset on filter changes, `pageSize` never sent from the client); TanStack query keyed by the query string with `keepPreviousData` (dimmed grid while fetching); "Showing X–Y of N" live count; pagination with 1/…/current±1/…/last; empty state with Clear filters; error state with retry; pending product excluded by the server (verified).
@@ -172,7 +180,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C12, build milestone)
+## Tests + results (C13)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/products/[id]` dynamic (ƒ).
+- Browser-verified (in-app browser, built client + API, DB-seeded approved + pending product then deleted): approved page renders name, browser title `<name> | PixelMart`, short + full (multiline) description, `$60.00`/$80.00 discount pair, seller name + `/sellers/` link, `4.5` rating, file size `2.5 MB`, tags, Updated entry, Buy Now/Add to Cart, Description section (`zip` is displayed uppercase via CSS; the DOM text is lowercase, so a literal-"ZIP" assertion is a harness detail, not a UI bug). Pending product id → **Page not found (404)**. Guest Buy Now → `/login?returnTo=%2Fproducts%2F<id>` (verified). Seed cleaned up; servers stopped.
+
+History — C12 tests: typecheck/lint/build exit 0; browser-verified URL-synced filters/sort/pagination/clear/reload with seeded data.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0 (one unused-var warning found and fixed). `npm run build` — exit 0; `/explore` included in the route table.
 - Browser-verified (in-app browser, built client + API, DB-seeded 25 approved products across 2 categories + 1 pending decoy with extreme stats, all deleted afterwards): initial grid `Showing 1–20 of 25` with Next enabled and the **pending decoy absent**; typing `Alpha` debounced to URL `?search=Alpha` → `Showing 1–10 of 10`, Beta items gone, input keeps its value; deep-link `?categoryId=<CatA>&rating=4&sort=price-asc` → `Showing 1–7 of 7`, first card `Alpha Item 04` (cheapest match), select triggers show the chosen category/rating/sort labels; **reload preserves** URL + results + labels; Next → `?page=2`, `Showing 21–25 of 25`, Next disabled/Previous enabled; Clear (on a filtered URL) → empty URL, empty search input, back to 25. No temp files left behind (seed script + json deleted, servers stopped).
@@ -268,6 +281,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): implement explore search filter sort pagination`
+- Exact commit message: `feat(client): build product details page`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C13 only, then STOP.
+- Next step: S13 (server) only, then STOP.
