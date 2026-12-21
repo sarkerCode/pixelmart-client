@@ -1,10 +1,12 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C10 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C11 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C10** — `feat(client): add product card and home discovery sections` (`ProductCard` equal-height aspect-[4/3] + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; committed this session — see `git log`).
+- **C11** — `feat(client): complete home sections and ai recommendations` (Featured Creators + latest 4 reviews from `/api/home`, AI widget backed by S17 (live Gemini verified in the browser), Why PixelMart, How It Works, Become-a-Seller CTA; committed this session — see `git log`).
+- **S17** (server) — `feat(server): add gemini ai recommendation endpoint` (`e644724` in `pixelmart-server`: `POST /api/ai/recommend` approved-catalog prompt → Gemini → DB id re-validation → public DTOs with graceful fallbacks; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models). Rechecked before commit (no defects; tsc/build pass).
+- **C10** — `feat(client): add product card and home discovery sections` (`775d645`: `ProductCard` equal-height aspect-[4/3] + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states).
 - **C9** — `feat(client): build hero with marketplace search` (`819dbbc`: home hero headline/search → `/explore?search=…`, asset-type collage, CTAs, Framer Motion collage with reduced-motion support).
 - **S12** (server) — `feat(server): add product discovery and home feeds api` (`d18f8c2` in `pixelmart-server`: approved-only public list `$text` search + filters/sorts/pagination, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; public DTO hides `storageKey`; 25/25 live checks pass). See server `PROJECT_STATUS.md`.
 - **S11** (server) — `feat(server): add admin product moderation api` (`27700dc` in `pixelmart-server`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
@@ -30,7 +32,7 @@ Last updated: 2026-12-20 (C10 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S17** (server, per master-plan execution order `… → C10 → S17 → C11 → …`) — `feat(server): add gemini ai recommendation endpoint`: `POST /api/ai/recommend` loads approved products → Gemini prompt → validates returned ids against DB (drops hallucinations) → product cards, with timeout + graceful `{recommended:[],message}` fallback. ⚠️ **Gate:** owner provides `GEMINI_API_KEY` in server `.env` locally (never in chat). Do S17 only in that session.
+- **C12** — `feat(client): implement explore search filter sort pagination` (per master-plan execution order `… → C11 → C12 → C13 → …`, build milestone): `/explore` grid; search + category/min-max price/rating/fileType filters + sort + pagination all synced to URL `searchParams`, debounced search, clear-filters, empty state; reload preserves state. Do C12 only in that session.
 
 ## Step checklist
 
@@ -44,7 +46,7 @@ Last updated: 2026-12-20 (C10 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C8 — reload-safe role guards
 - [x] C9 — hero + search
 - [x] C10 — ProductCard + home discovery (depends S12)
-- [ ] C11 — home rest + AI widget (depends S17)
+- [x] C11 — home rest + AI widget (depends S17)
 - [ ] C12 — explore (build milestone)
 - [ ] C13 — product details
 - [ ] C14 — cart + checkout
@@ -67,7 +69,16 @@ Last updated: 2026-12-20 (C10 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C10
+## Files changed at C11
+
+- `components/home/home-community.tsx` (client) — Featured creators grid (avatar or initials, name, product count, link to `/sellers/:id`) and latest reviews (4 max per S12 feed; stars, clamped comment, buyer name, linked product), both sharing the `["home"]` TanStack cache key with `HomeDiscovery` (one request), with skeletons and empty states.
+- `components/home/ai-recommend.tsx` (client) — AI widget: query input + Recommend button → `POST /api/ai/recommend`; loading state shows ProductCard skeletons + "Thinking…"; results render validated `ProductCard`s with category names (shared `["categories"]` cache); empty result shows the server message; request failures raise a Sonner toast (no broken section). Server re-validates ids, so only real approved products can render.
+- `components/home/why-pixelmart.tsx` (server) — 4 reason cards: Reviewed marketplace, Secure payments, Instant downloads, Fair for creators (90/10).
+- `components/home/how-it-works.tsx` (server) — numbered 3-step `<ol>`: Explore → Checkout securely → Download instantly.
+- `components/home/seller-cta.tsx` (server) — navy CTA banner with Become-a-Seller button → `/become-seller`.
+- `app/(public)/page.tsx` — home composition: Hero → HomeDiscovery → AiRecommend → HomeCommunity → WhyPixelMart → HowItWorks → SellerCta.
+
+History — files changed at C10:
 
 - `components/product/product-card.tsx` — `ProductCard`: equal-height flex column, fixed `aspect-[4/3]` cover (`next/image` first image or token-tinted placeholder), discount badge + `$` price with strikethrough original, category name + mono fileType, clamped name linking to `/products/:id`, star rating (or `New` badge when unrated), seller initials+name, hover lift; `ProductCardSkeleton` for loading states. Consumes only the S12 public DTO (no `storageKey` exposure — browser-verified absent from the page).
 - `components/home/home-discovery.tsx` — TanStack queries for `/api/home` + `/api/categories` (id→name map); Featured/Trending/Recently Added sections each with heading + View-all link (`/explore`, `?sort=best-selling`, `?sort=recent`), 6-card skeleton grids while pending, per-section empty states, and an error card with retry.
@@ -154,7 +165,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C10)
+## Tests + results (C11)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0.
+- Browser-verified (in-app browser, built client + built API on :5000/:3000, DB-seeded seller/2 approved products/1 pending product/5 reviews with 5 distinct buyers then deleted): creators section shows the seeded seller with product count; reviews show **exactly 4** cards (`C11 Review 2–5`) while the newest review on the **pending** product (`C11 Review 1`) is correctly excluded; Why PixelMart, How It Works, seller CTA, and AI widget headings all present. AI widget submitted "vector icons for mobile apps" → heading `Recommendations for “vector icons for mobile apps”` with the seeded "C11 Vector Icons" product card (real Gemini round-trip through S17, category name resolved).
+- First seed attempt failed on the review unique index (my seed reused one buyer for two reviews of the same product) — the intended constraint working; partial seed cleaned and reseeded with distinct buyers. All seeded docs removed afterwards; no blobs were created.
+
+History — C10 tests: typecheck/lint/build exit 0; browser-verified card fields with no `storageKey` exposure.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0.
 - Browser-verified (in-app browser, built client + built API, one DB-seeded approved product then deleted): home renders Featured/Trending/Recently Added headings; seeded card shows product name, category name, seller name, `$12.00` with `$24.00` strikethrough, `4.5` rating, View Details — and the page text contains **no** `storageKey` filename (DTO hygiene confirmed end-to-end). Empty-section/skeleton paths are code-verified (seeded product made sections non-empty; earlier empty-DB home rendered empty states during development of C9).
@@ -239,6 +256,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add product card and home discovery sections`
+- Exact commit message: `feat(client): complete home sections and ai recommendations`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S17 (server) only, then STOP — gated on owner providing `GEMINI_API_KEY` in server `.env` locally.
+- Next step: C12 only, then STOP (build milestone).
