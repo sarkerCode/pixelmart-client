@@ -52,3 +52,69 @@ export interface SellerSummary {
   productCount?: number;
   totalSales?: number;
 }
+
+/** Category DTO (S8). */
+export interface CategorySummary {
+  id: string;
+  name: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Public product DTO (S12): mirrors the server's public shape, which
+ * deliberately omits `storageKey` and `rejectionReason`.
+ */
+export interface PublicProduct {
+  id: string;
+  name: string;
+  description: string;
+  shortDescription: string | null;
+  images: string[];
+  status: ProductStatus;
+  sellerId: string;
+  seller: SellerSummary | null;
+  categoryId: string;
+  price: number;
+  discountPrice: number | null;
+  tags: string[];
+  fileType: string;
+  fileSize: number;
+  totalSales: number;
+  avgRating: number;
+  ratingCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Home creators aggregation row (S12). */
+export interface HomeCreator {
+  id: string;
+  name: string;
+  image: string | null;
+  productCount: number;
+  totalSales: number;
+}
+
+/** Latest-review row on the home feed (S12). */
+export interface HomeLatestReview {
+  id: string;
+  buyerId: string;
+  buyer: SellerSummary | null;
+  productId: string;
+  product: { id: string; name: string };
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `GET /api/home` payload (S12). */
+export interface HomeFeeds {
+  featured: PublicProduct[];
+  trending: PublicProduct[];
+  recent: PublicProduct[];
+  creators: HomeCreator[];
+  latestReviews: HomeLatestReview[];
+}

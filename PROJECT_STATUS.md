@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C9 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C10 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C9** — `feat(client): build hero with marketplace search` (home hero: headline, search → `/explore?search=…`, asset-type collage, CTAs, Framer Motion collage with reduced-motion support; committed this session — see `git log`).
+- **C10** — `feat(client): add product card and home discovery sections` (`ProductCard` equal-height aspect-[4/3] + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; committed this session — see `git log`).
+- **C9** — `feat(client): build hero with marketplace search` (`819dbbc`: home hero headline/search → `/explore?search=…`, asset-type collage, CTAs, Framer Motion collage with reduced-motion support).
 - **S12** (server) — `feat(server): add product discovery and home feeds api` (`d18f8c2` in `pixelmart-server`: approved-only public list `$text` search + filters/sorts/pagination, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; public DTO hides `storageKey`; 25/25 live checks pass). See server `PROJECT_STATUS.md`.
 - **S11** (server) — `feat(server): add admin product moderation api` (`27700dc` in `pixelmart-server`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** (server) — `feat(server): add seller product crud with private blob storage` (`27e0621` in `pixelmart-server`: seller create forced-pending + active-category/storageKey-prefix gates, own list/detail, update→pending, soft-archive; Blob token endpoint with live private upload verified).
@@ -29,7 +30,7 @@ Last updated: 2026-12-20 (C9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C10** — `feat(client): add product card and home discovery sections` (per master-plan execution order `… → C9 → C10 → S17 → …`): `ProductCard` (equal height, `aspect-[4/3]`, hover lift) + Featured 6 / Trending / Recently Added from S12 `/api/home`, skeleton/empty states. Do C10 only in that session.
+- **S17** (server, per master-plan execution order `… → C10 → S17 → C11 → …`) — `feat(server): add gemini ai recommendation endpoint`: `POST /api/ai/recommend` loads approved products → Gemini prompt → validates returned ids against DB (drops hallucinations) → product cards, with timeout + graceful `{recommended:[],message}` fallback. ⚠️ **Gate:** owner provides `GEMINI_API_KEY` in server `.env` locally (never in chat). Do S17 only in that session.
 
 ## Step checklist
 
@@ -42,7 +43,7 @@ Last updated: 2026-12-20 (C9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] C7 — login + Google + role redirects (owner OAuth keys provided locally)
 - [x] C8 — reload-safe role guards
 - [x] C9 — hero + search
-- [ ] C10 — ProductCard + home discovery (depends S12)
+- [x] C10 — ProductCard + home discovery (depends S12)
 - [ ] C11 — home rest + AI widget (depends S17)
 - [ ] C12 — explore (build milestone)
 - [ ] C13 — product details
@@ -66,7 +67,15 @@ Last updated: 2026-12-20 (C9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C9
+## Files changed at C10
+
+- `components/product/product-card.tsx` — `ProductCard`: equal-height flex column, fixed `aspect-[4/3]` cover (`next/image` first image or token-tinted placeholder), discount badge + `$` price with strikethrough original, category name + mono fileType, clamped name linking to `/products/:id`, star rating (or `New` badge when unrated), seller initials+name, hover lift; `ProductCardSkeleton` for loading states. Consumes only the S12 public DTO (no `storageKey` exposure — browser-verified absent from the page).
+- `components/home/home-discovery.tsx` — TanStack queries for `/api/home` + `/api/categories` (id→name map); Featured/Trending/Recently Added sections each with heading + View-all link (`/explore`, `?sort=best-selling`, `?sort=recent`), 6-card skeleton grids while pending, per-section empty states, and an error card with retry.
+- `app/(public)/page.tsx` — home is now `<Hero />` + `<HomeDiscovery />` (creators/reviews/AI sections arrive at C11).
+- `lib/types.ts` — S12 client types: `CategorySummary`, `PublicProduct`, `HomeCreator`, `HomeLatestReview`, `HomeFeeds`.
+- `next.config.ts` — `images.remotePatterns` allows ImgBB preview host `i.ibb.co` (https) for card covers.
+
+History — files changed at C9:
 
 - `components/home/hero.tsx` — home hero (client): badge, headline with primary accent span, subcopy, marketplace **search form** (submit → `/explore?search=<encoded>`; empty → `/explore`), popular-search chips (UI Kits/Icons/Templates/Mockups), Explore + Become a Seller CTAs, value-props row, and a 6-tile asset-type collage (UI Kits/Icon Packs/Templates/Fonts/Graphics/Mockups with format labels; staggered offset, hover lift).
 - `app/(public)/page.tsx` — template placeholder replaced by `<Hero />` (discovery sections arrive at C10, rest of home at C11).
@@ -145,7 +154,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C9)
+## Tests + results (C10)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0.
+- Browser-verified (in-app browser, built client + built API, one DB-seeded approved product then deleted): home renders Featured/Trending/Recently Added headings; seeded card shows product name, category name, seller name, `$12.00` with `$24.00` strikethrough, `4.5` rating, View Details — and the page text contains **no** `storageKey` filename (DTO hygiene confirmed end-to-end). Empty-section/skeleton paths are code-verified (seeded product made sections non-empty; earlier empty-DB home rendered empty states during development of C9).
+- Known limits: `/products/:id` detail is C13 (card links 404 until then); remote-cover rendering via `next/image` is configured for `i.ibb.co` but was exercised with the placeholder path in this test (seed had no images).
+
+History — C9 tests: typecheck/lint/build exit 0; browser-verified hero render + search routing to `/explore?search=…`.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 on the final committed tree (routes unchanged; `/` static). Note: an intermediate build accidentally included a temporary motion-test page (PowerShell failed to delete the parenthesised path) — removed with `-LiteralPath` and rebuilt clean; `AGENTS.md` auto-edits from Next were reverted again.
 - Browser-verified (in-app browser + dev server, then prod build): hero headline/collage/CTAs render; after the motion restructure the search input/form **hydrate** (`__reactProps` present, headline opacity 1) and submitting `UI Kits term` navigates to `/explore?search=UI+Kits+term` (404 not-found there until C12, expected). The original all-motion version demonstrably failed to hydrate/interact in this browser (isolation page proved plain + framer buttons hydrate but animations freeze under this browser's reduced-motion/rAF conditions; dev log confirmed reduced-motion + a hydration attribute mismatch on the motion collage). Screenshot capture was unavailable (desktop window not visible) — content/DOM checks used instead.
@@ -205,7 +220,7 @@ History — C1 tests: typecheck/lint exit 0.
 
 - C5 gate resolved: owner set client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` (names verified present, values never printed/read by the agent). Auth server code reads them server-side only; `lib/auth.ts` must never be imported by client components.
 - Resolved at C7: owner added client `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (name-verified present; Google initiation live-verified). Production still needs the prod callback `https://<client-domain>/api/auth/callback/google` added in Google Console + envs set on Vercel (C30 checklist).
-- Upcoming gates (see `ENV_SETUP.md`): S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- Upcoming gates (see `ENV_SETUP.md`): **S17 next ⚠️ `GEMINI_API_KEY`** in server `.env` (owner, never in chat), then S14 Stripe keys. S10 Blob token resolved at S10.
 - ⚠️ **Owner action (found at C8):** add `NEXT_PUBLIC_API_URL=http://localhost:5000` (or your server port, no trailing slash) to `pixelmart-client/.env.local`, then rebuild/restart the client — without it the C8 guards' `/api/users/me` calls resolve against the Next origin and dashboard routes show the guard error state (public pages unaffected).
 
 ## Known issues
@@ -224,6 +239,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): build hero with marketplace search`
+- Exact commit message: `feat(client): add product card and home discovery sections`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C10 only, then STOP.
+- Next step: S17 (server) only, then STOP — gated on owner providing `GEMINI_API_KEY` in server `.env` locally.
