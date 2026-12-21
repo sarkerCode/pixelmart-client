@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S12 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C9 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C9** — `feat(client): build hero with marketplace search` (home hero: headline, search → `/explore?search=…`, asset-type collage, CTAs, Framer Motion collage with reduced-motion support; committed this session — see `git log`).
 - **S12** (server) — `feat(server): add product discovery and home feeds api` (`d18f8c2` in `pixelmart-server`: approved-only public list `$text` search + filters/sorts/pagination, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; public DTO hides `storageKey`; 25/25 live checks pass). See server `PROJECT_STATUS.md`.
 - **S11** (server) — `feat(server): add admin product moderation api` (`27700dc` in `pixelmart-server`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** (server) — `feat(server): add seller product crud with private blob storage` (`27e0621` in `pixelmart-server`: seller create forced-pending + active-category/storageKey-prefix gates, own list/detail, update→pending, soft-archive; Blob token endpoint with live private upload verified).
@@ -28,7 +29,7 @@ Last updated: 2026-12-20 (S12 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C9** — `feat(client): build hero with marketplace search` (per master-plan execution order `… → S12 → C9 → C10 → S17 → …`): hero headline, search (name/creator/software/type) submit → `/explore?search=…`, asset-type visual preview collage, CTA → Explore, Framer Motion fade/`whileInView` respecting reduced motion. Do C9 only in that session.
+- **C10** — `feat(client): add product card and home discovery sections` (per master-plan execution order `… → C9 → C10 → S17 → …`): `ProductCard` (equal height, `aspect-[4/3]`, hover lift) + Featured 6 / Trending / Recently Added from S12 `/api/home`, skeleton/empty states. Do C10 only in that session.
 
 ## Step checklist
 
@@ -40,7 +41,7 @@ Last updated: 2026-12-20 (S12 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] C6 — registration (depends S7 ImgBB proxy)
 - [x] C7 — login + Google + role redirects (owner OAuth keys provided locally)
 - [x] C8 — reload-safe role guards
-- [ ] C9 — hero + search
+- [x] C9 — hero + search
 - [ ] C10 — ProductCard + home discovery (depends S12)
 - [ ] C11 — home rest + AI widget (depends S17)
 - [ ] C12 — explore (build milestone)
@@ -65,7 +66,13 @@ Last updated: 2026-12-20 (S12 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C8
+## Files changed at C9
+
+- `components/home/hero.tsx` — home hero (client): badge, headline with primary accent span, subcopy, marketplace **search form** (submit → `/explore?search=<encoded>`; empty → `/explore`), popular-search chips (UI Kits/Icons/Templates/Mockups), Explore + Become a Seller CTAs, value-props row, and a 6-tile asset-type collage (UI Kits/Icon Packs/Templates/Fonts/Graphics/Mockups with format labels; staggered offset, hover lift).
+- `app/(public)/page.tsx` — template placeholder replaced by `<Hero />` (discovery sections arrive at C10, rest of home at C11).
+- Motion approach (found via browser testing): critical text/form/CTAs are intentionally **plain elements** (server-visible, hydration-proof); Framer Motion (`whileInView`, once) animates only the decorative collage, starting from a `y` offset with **no opacity-0 state**, and `useReducedMotion()` disables its transforms. Reason: in the in-app browser (reduced-motion on, rAF-starved), the original all-motion hero never hydrated/interacted (opacity frozen at 0.001, verified against a plain-vs-motion isolation page); the restructured hero hydrates and submits correctly in the same browser while keeping spec'd Framer Motion usage. Dev-mode hydration-mismatch on the collage's reduced-motion transform is confined to that decorative subtree.
+
+History — files changed at C8:
 
 - `components/auth/auth-profile-provider.tsx` — session→DB-profile context: `useSession` pending stays `pending` (skeleton, never a login redirect); resolved session fetches current `GET /api/users/me` (DB role/status, not JWT snapshot) → `ready` profile / `blocked` (403) / `error`; no session → `unauthenticated`. Derived rendering state (no setState-in-effect). Recheck fix: refetch on every pathname change (path-scoped freshness) + context `retry()` for error cards.
 - `components/auth/role-guard.tsx` — per-role guard + `GuardSkeleton` + `BlockedScreen`: pending/unauthenticated → skeleton (unauthenticated resolved → `/login?returnTo=<path>`), blocked → blocked screen (Sign out/Home, dashboard content never rendered), error → retry card, wrong role → `/unauthorized`, matching role → children.
@@ -138,7 +145,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C8)
+## Tests + results (C9)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 on the final committed tree (routes unchanged; `/` static). Note: an intermediate build accidentally included a temporary motion-test page (PowerShell failed to delete the parenthesised path) — removed with `-LiteralPath` and rebuilt clean; `AGENTS.md` auto-edits from Next were reverted again.
+- Browser-verified (in-app browser + dev server, then prod build): hero headline/collage/CTAs render; after the motion restructure the search input/form **hydrate** (`__reactProps` present, headline opacity 1) and submitting `UI Kits term` navigates to `/explore?search=UI+Kits+term` (404 not-found there until C12, expected). The original all-motion version demonstrably failed to hydrate/interact in this browser (isolation page proved plain + framer buttons hydrate but animations freeze under this browser's reduced-motion/rAF conditions; dev log confirmed reduced-motion + a hydration attribute mismatch on the motion collage). Screenshot capture was unavailable (desktop window not visible) — content/DOM checks used instead.
+
+History — C8 tests: typecheck/lint/build exit 0; browser-verified guards per role (direct-nav + refresh, blocked, wrong-role), test data cleaned up.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (twice: once with temporary placeholder dashboard pages for browser testing, once on the committed tree — final route table has no `/dashboard/*` pages yet, as expected). Note: Next's CLI auto-edited `AGENTS.md` during build (heading level + upgrade-reminder block); reverted with `git checkout` to keep the C1 verbatim block — future builds may do this again, check `git status` before committing.
 - **C8 recheck (follow-up fix commit `fix(client): refetch auth profile on navigation with retry`):** code re-audit found (1) error-card Try again used `router.refresh()`, which cannot re-run the profile effect (unchanged deps) — provider now exposes `retry()` (attempt counter) used by both error cards, browser-verified live (API killed → error card → API restored → Try again reaches the buyer page without reload); (2) profile was fetched once per user, so role/block changes during SPA navigation stayed stale — provider now refetches on every pathname change and only treats a fetch for the current path as ready (skeleton meanwhile); (3) login `returnTo=/dashboard` landed on the page-less index 404 — now falls through to the role dashboard. Owner also set `NEXT_PUBLIC_API_URL` (port 5000) locally, so guards work against the default server port without build-time injection. Final committed-tree typecheck/lint/build all exit 0; test user cleaned up, temporary page removed.
@@ -206,11 +218,12 @@ History — C1 tests: typecheck/lint exit 0.
 - C6 limits (expected mid-plan): Better Auth sign-up auto-creates a session cookie, but the success screen still routes to `/login` per spec and the public header stays guest-mode until C7/C8 wire `useSession` into the shells; `/login` itself lands at C7 (links 404 until then); photo compression is compile-verified only (no canvas in the headless harness).
 - C7 limits (expected mid-plan): `/api/auth/token` + `/me` role resolution were exercised over HTTP exactly as the page does, but DOM interaction (typing, Google consent screens) was not browser-driven; the public header still renders guest mode until session wiring in shells lands with C8 guards; login SSR shows the session-check spinner (form appears after the client session resolves) — by design, signed-in visitors redirect instead.
 - C8 limits (expected mid-plan): segment layouts exist but their pages arrive at C18/C21/C26 (`/dashboard/*` 404s until then; guards mount around the 404 too); dashboard nav groups are role-filtered now; header display role comes from the BA session while guard authorization always uses current DB state via `/api/users/me`; requires `NEXT_PUBLIC_API_URL` in the client bundle (see Env needs). Next.js build may auto-edit `AGENTS.md` (agent-upgrade block) — revert before committing (done at C8).
+- C9 limits (expected mid-plan): `/explore` target 404s until C12 (search routing itself verified); hero collage is illustrative asset-type tiles (real product imagery arrives with C10 cards/feeds); framer-motion animations are frozen in the in-app test browser (reduced-motion/rAF) — collage starts visible (y-offset only, no opacity-0) so content never depends on animation running.
 - Resolved at C5: S5's User-mirror `_id: ObjectId` assumption is **correct** — Better Auth's Mongo adapter stores ObjectId-kind `_id`s (verified live). Google provider is env-conditional (activates when OAuth keys are set at C7; login button/UI is C7, registration page is C6). `lib/api.ts` token fetch is implemented (client actions + `/api/auth/token` fallback) but not yet exercised against Express — first real test is S6 with a live JWT.
 - npm ERESOLVE peer warnings during C2 install (eslint 10 template vs Next plugin peers) — lint/typecheck pass; revisit only if a future install fails.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add reload-safe role route guards`
+- Exact commit message: `feat(client): build hero with marketplace search`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C9 only, then STOP.
+- Next step: C10 only, then STOP.
