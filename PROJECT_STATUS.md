@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S11 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S12 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S11** (server) — `feat(server): add admin product moderation api` (`27700dc` in `pixelmart-server`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass). See server `PROJECT_STATUS.md`.
+- **S12** (server) — `feat(server): add product discovery and home feeds api` (`d18f8c2` in `pixelmart-server`: approved-only public list `$text` search + filters/sorts/pagination, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; public DTO hides `storageKey`; 25/25 live checks pass). See server `PROJECT_STATUS.md`.
+- **S11** (server) — `feat(server): add admin product moderation api` (`27700dc` in `pixelmart-server`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** (server) — `feat(server): add seller product crud with private blob storage` (`27e0621` in `pixelmart-server`: seller create forced-pending + active-category/storageKey-prefix gates, own list/detail, update→pending, soft-archive; Blob token endpoint with live private upload verified).
 - **S9** (server) — `feat(server): add seller application workflow` (`af9ea39` in `pixelmart-server`: buyer submit/duplicate-pending, own status, admin list/detail, transactional approve → role=seller, reject-with-reason; 27/27 live checks pass).
 - **C8** — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930`: buyer/seller/admin segment guards + auth-profile provider + session-wired shells; skeleton while pending, blocked screen, wrong-role → `/unauthorized`; browser-verified direct-nav + refresh per role, retry/pathname-refetch re-verified live).
@@ -27,7 +28,7 @@ Last updated: 2026-12-20 (S11 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S12** (server, per master-plan execution order `… → S11 → S12 → C9 → …`) — `feat(server): add product discovery and home feeds api`: approved-only public detail + search/filter/sort/paginated list, home featured/trending/recent/creators/latest-reviews. No new secrets. Do S12 only in that session.
+- **C9** — `feat(client): build hero with marketplace search` (per master-plan execution order `… → S12 → C9 → C10 → S17 → …`): hero headline, search (name/creator/software/type) submit → `/explore?search=…`, asset-type visual preview collage, CTA → Explore, Framer Motion fade/`whileInView` respecting reduced motion. Do C9 only in that session.
 
 ## Step checklist
 
@@ -212,4 +213,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): add reload-safe role route guards`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S12 (server) only, then STOP.
+- Next step: C9 only, then STOP.
