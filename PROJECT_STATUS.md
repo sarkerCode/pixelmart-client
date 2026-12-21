@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S9 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S10 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S9** (server) — `feat(server): add seller application workflow` (`af9ea39` in `pixelmart-server`: buyer submit/duplicate-pending, own status, admin list/detail, transactional approve → role=seller, reject-with-reason; 27/27 live checks pass). See server `PROJECT_STATUS.md`.
+- **S10** (server) — `feat(server): add seller product crud with private blob storage` (`27e0621` in `pixelmart-server`: seller create forced-pending + active-category/storageKey-prefix gates, own list/detail, update→pending, soft-archive; Blob token endpoint with live private upload verified). See server `PROJECT_STATUS.md`.
+- **S9** (server) — `feat(server): add seller application workflow` (`af9ea39` in `pixelmart-server`: buyer submit/duplicate-pending, own status, admin list/detail, transactional approve → role=seller, reject-with-reason; 27/27 live checks pass).
 - **C8** — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930`: buyer/seller/admin segment guards + auth-profile provider + session-wired shells; skeleton while pending, blocked screen, wrong-role → `/unauthorized`; browser-verified direct-nav + refresh per role, retry/pathname-refetch re-verified live).
 - **S8** (server) — `feat(server): add category management api` (`2cbc515` in `pixelmart-server`: public active-only list, admin create/rename/activate/deactivate with 409 duplicates, `assertCategoryActive` for S10; 23/23 live checks pass). See server `PROJECT_STATUS.md`.
 - **C7** — `feat(client): implement login google auth and redirects` (`f63324b`: `/login` email/password + Google, session-aware redirect by current DB role, sanitized `returnTo`, blocked-user sign-out, no forgot-password per brief).
@@ -25,7 +26,7 @@ Last updated: 2026-12-20 (S9 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S10** (server, per master-plan execution order `… → S9 → S10 → S11 → …`) — `feat(server): add seller product crud with private blob storage`. ⚠️ **Gate:** owner creates a free Vercel Blob store and sets `BLOB_READ_WRITE_TOKEN` in server `.env` locally (never in chat). Do S10 only in that session.
+- **S11** (server, per master-plan execution order `… → S10 → S11 → S12 → …`) — `feat(server): add admin product moderation api`: admin list all statuses (+filter/pagination), approve, reject (reason required + stored), archive, delete. No new secrets. Do S11 only in that session.
 
 ## Step checklist
 
@@ -210,4 +211,4 @@ History — C1 tests: typecheck/lint exit 0.
 
 - Exact commit message: `feat(client): add reload-safe role route guards`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S10 (server) only, then STOP — gated on owner setting server `BLOB_READ_WRITE_TOKEN` locally.
+- Next step: S11 (server) only, then STOP.
