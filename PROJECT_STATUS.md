@@ -1,10 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C11 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C12 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C11** — `feat(client): complete home sections and ai recommendations` (Featured Creators + latest 4 reviews from `/api/home`, AI widget backed by S17 (live Gemini verified in the browser), Why PixelMart, How It Works, Become-a-Seller CTA; committed this session — see `git log`).
+- **C12** — `feat(client): implement explore search filter sort pagination` (`/explore` grid with URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear-filters, empty/error states; browser-verified incl. reload persistence; build milestone passed) — committed this session, see `git log`.
+- **C11** — `feat(client): complete home sections and ai recommendations` (`6cb5930`: Featured Creators + latest 4 reviews from `/api/home`, AI widget backed by S17 (live Gemini verified in the browser), Why PixelMart, How It Works, Become-a-Seller CTA).
 - **S17** (server) — `feat(server): add gemini ai recommendation endpoint` (`e644724` in `pixelmart-server`: `POST /api/ai/recommend` approved-catalog prompt → Gemini → DB id re-validation → public DTOs with graceful fallbacks; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models). Rechecked before commit (no defects; tsc/build pass).
 - **C10** — `feat(client): add product card and home discovery sections` (`775d645`: `ProductCard` equal-height aspect-[4/3] + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states).
 - **C9** — `feat(client): build hero with marketplace search` (`819dbbc`: home hero headline/search → `/explore?search=…`, asset-type collage, CTAs, Framer Motion collage with reduced-motion support).
@@ -32,7 +33,7 @@ Last updated: 2026-12-20 (C11 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C12** — `feat(client): implement explore search filter sort pagination` (per master-plan execution order `… → C11 → C12 → C13 → …`, build milestone): `/explore` grid; search + category/min-max price/rating/fileType filters + sort + pagination all synced to URL `searchParams`, debounced search, clear-filters, empty state; reload preserves state. Do C12 only in that session.
+- **C13** — `feat(client): build product details page` (per master-plan execution order `… → C12 → C13 → S13 → …`): `/products/[id]` gallery/previews, short+full description, price/discount, seller link, rating+reviews summary, fileType/fileSize, tags, updatedAt; Buy Now/Add to Cart (guest → login with `returnTo`); approved-only (404 otherwise). Do C13 only in that session.
 
 ## Step checklist
 
@@ -47,7 +48,7 @@ Last updated: 2026-12-20 (C11 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C9 — hero + search
 - [x] C10 — ProductCard + home discovery (depends S12)
 - [x] C11 — home rest + AI widget (depends S17)
-- [ ] C12 — explore (build milestone)
+- [x] C12 — explore (build milestone)
 - [ ] C13 — product details
 - [ ] C14 — cart + checkout
 - [ ] C15 — Stripe flow + result pages (depends S14)
@@ -69,7 +70,13 @@ Last updated: 2026-12-20 (C11 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C11
+## Files changed at C12
+
+- `app/(public)/explore/page.tsx` (server) — metadata `Explore`, Suspense fallback (filter panel + card skeletons) around the client content (needed because it reads `useSearchParams`).
+- `components/explore/explore-content.tsx` (client) — URL is the single source of truth (`searchParams`): debounced search draft (400ms, falls back to URL value so back/forward and clear stay in sync without effect-driven state), category select (active categories from S8), min/max price inputs (commit on blur/Enter), rating and fileType selects (current off-list fileType still offered), sort select, page param; every change `router.replace`s the query (`page` reset on filter changes, `pageSize` never sent from the client); TanStack query keyed by the query string with `keepPreviousData` (dimmed grid while fetching); "Showing X–Y of N" live count; pagination with 1/…/current±1/…/last; empty state with Clear filters; error state with retry; pending product excluded by the server (verified).
+- No new dependencies. `README`-level docs unchanged (server API already documented at S12).
+
+History — files changed at C11:
 
 - `components/home/home-community.tsx` (client) — Featured creators grid (avatar or initials, name, product count, link to `/sellers/:id`) and latest reviews (4 max per S12 feed; stars, clamped comment, buyer name, linked product), both sharing the `["home"]` TanStack cache key with `HomeDiscovery` (one request), with skeletons and empty states.
 - `components/home/ai-recommend.tsx` (client) — AI widget: query input + Recommend button → `POST /api/ai/recommend`; loading state shows ProductCard skeletons + "Thinking…"; results render validated `ProductCard`s with category names (shared `["categories"]` cache); empty result shows the server message; request failures raise a Sonner toast (no broken section). Server re-validates ids, so only real approved products can render.
@@ -165,7 +172,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C11)
+## Tests + results (C12, build milestone)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0 (one unused-var warning found and fixed). `npm run build` — exit 0; `/explore` included in the route table.
+- Browser-verified (in-app browser, built client + API, DB-seeded 25 approved products across 2 categories + 1 pending decoy with extreme stats, all deleted afterwards): initial grid `Showing 1–20 of 25` with Next enabled and the **pending decoy absent**; typing `Alpha` debounced to URL `?search=Alpha` → `Showing 1–10 of 10`, Beta items gone, input keeps its value; deep-link `?categoryId=<CatA>&rating=4&sort=price-asc` → `Showing 1–7 of 7`, first card `Alpha Item 04` (cheapest match), select triggers show the chosen category/rating/sort labels; **reload preserves** URL + results + labels; Next → `?page=2`, `Showing 21–25 of 25`, Next disabled/Previous enabled; Clear (on a filtered URL) → empty URL, empty search input, back to 25. No temp files left behind (seed script + json deleted, servers stopped).
+
+History — C11 tests: typecheck/lint/build exit 0; browser-verified creators, exactly-4 reviews (pending excluded) and a live Gemini AI widget card.
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0.
 - Browser-verified (in-app browser, built client + built API on :5000/:3000, DB-seeded seller/2 approved products/1 pending product/5 reviews with 5 distinct buyers then deleted): creators section shows the seeded seller with product count; reviews show **exactly 4** cards (`C11 Review 2–5`) while the newest review on the **pending** product (`C11 Review 1`) is correctly excluded; Why PixelMart, How It Works, seller CTA, and AI widget headings all present. AI widget submitted "vector icons for mobile apps" → heading `Recommendations for “vector icons for mobile apps”` with the seeded "C11 Vector Icons" product card (real Gemini round-trip through S17, category name resolved).
@@ -256,6 +268,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): complete home sections and ai recommendations`
+- Exact commit message: `feat(client): implement explore search filter sort pagination`
 - `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C12 only, then STOP (build milestone).
+- Next step: C13 only, then STOP.
