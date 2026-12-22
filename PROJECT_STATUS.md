@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S20 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C30 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C30** — `docs(client): finalize readme and production readiness` (real project README, OG/Twitter/robots/keywords metadata with safe metadataBase, a11y heading fix (topbar `h1` → neutral), env-secret audit clean, Vercel env checklist documented, production build + **65/65** route load/reload smoke). **The full master plan (C1–C30, S1–S20) is complete.**
 - **S20** (server) — `docs(server): add vercel production entrypoint and readme` (`d381db8` in `pixelmart-server`: `api/index.ts` serverless handler + `vercel.json` rewrites, production README; entrypoint smoke 4/4). **All server steps S1–S20 are done.**
 - **S19** (server) — `feat(server): harden validation security and production cors` (`ce634ad`: AI/upload rate limits, 1MB JSON cap + 413, prod CORS/trust-proxy audit; 8/8 + 5/5 live checks).
 - **C29** — `feat(client): add admin payments and review moderation` (`/dashboard/admin/payments` read-only safe ledger w/ transaction search + status filter backed by a new admin payments endpoint; `/dashboard/admin/reviews` moderation w/ search/rating filters and remove-with-required-reason; live check 16/16).
@@ -57,7 +58,7 @@ Last updated: 2026-12-22 (S20 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C30** (client, final checkpoint) — `docs(client): finalize readme and production readiness`: README (name/purpose/live URLs/features/npm packages), SEO metadata, a11y/responsive audit, env audit (grep no secrets), Vercel env checklist (§8 of the master plan), production build + full reload/private-route smoke test. No new secrets.
+- None — all checkpoints C1–C30 and S1–S20 are complete. Next work is owner deployment: create the two Vercel projects, set the env vars per `ENV_SETUP.md`/§8 (server `CLIENT_URL` = client domain; client `NEXT_PUBLIC_API_URL` = server domain), add the production Google OAuth callback and the Stripe webhook endpoint, then fill in the live URLs.
 
 ## Step checklist
 
@@ -90,11 +91,18 @@ Last updated: 2026-12-22 (S20 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] C27 — admin users + seller applications
 - [x] C28 — admin products + orders
 - [x] C29 — admin payments + review moderation
-- [ ] C30 — final polish/README/prod readiness (build milestone)
+- [x] C30 — final polish/README/prod readiness (build milestone)
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C29
+## Files changed at C30
+
+- `README.md` — rewritten for the real project: name/purpose, live-URL placeholders, full feature list, tech stack (runtime + dev npm packages), getting started, env-name table, and the Vercel deployment checklist.
+- `app/layout.tsx` — SEO metadata: `metadataBase` (guarded `NEXT_PUBLIC_APP_URL`), keywords, OpenGraph, Twitter card, robots.
+- `components/layout/dashboard-shell.tsx` — topbar page label changed from `h1` to neutral text (each dashboard route now has exactly one `h1` in content).
+- No new dependencies, no new env vars. (Server docs mirror synced separately.)
+
+History — files changed at C29:
 
 - `components/dashboard/admin-payments.tsx` + `app/dashboard/admin/payments/page.tsx` — read-only payment ledger table (truncated transaction id + gateway, order id/status/total, amount, status badge, validated/created timestamps), transaction search + status filter, pagination, skeleton/error/empty states.
 - `components/dashboard/admin-reviews.tsx` + `app/dashboard/admin/reviews/page.tsx` — review moderation list (buyer, stars, product link, removed flag + reason), comment search + rating filter, remove dialog with **required reason** (server soft-removes and recomputes the product rating), pagination.
@@ -324,7 +332,14 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C29)
+## Tests + results (C30)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (production build, all routes).
+- Env audit: `git ls-files` shows only `.env.example` (no secret env file tracked); source grep for `MONGODB_URI|BETTER_AUTH_SECRET|IMGBB_API_KEY|STRIPE_SECRET|STRIPE_WEBHOOK|BLOB_READ_WRITE_TOKEN|GEMINI_API_KEY` finds only server-only `lib/auth.ts` reads — nothing client-side.
+- Production smoke (temp script, deleted after; built client + built API): **65/65 PASS** — all 30 planned routes (public, guest pages, plus every buyer/seller/admin page as guard shells) fetched **twice** each (load + reload) with 200 and no error UI; home renders OG/Twitter metadata; unknown product and seller ids render the not-found UI. One transient Atlas connection failure occurred on a server boot during this step; an immediate retry connected (health 200) — recorded as a known flake, not a code change.
+- Known limit: per-role browser sessions (login → dashboard → refresh) were browser-verified at C8 and the guards behave as shells above; a final owner pass on the deployed URLs is recommended.
+
+History — C29 tests:
 
 - Client `npm run typecheck`/`lint`/`build` — exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
 - Live check (temp script, deleted after; staged admin + buyer, seeded paid/pending payments + a review, built servers): **16/16 PASS** — payments list with order summary; the row exposes exactly the safe fields (no secrets/session internals); transaction search (2); paid filter; invalid status 400; buyer 403; unauthenticated 401; reviews comment search (1); remove without reason 400; remove with reason 200; product rating recomputed to 0/0; removed review stays flagged for admins; both routes serve; cleanup verified.
@@ -509,6 +524,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add admin payments and review moderation`
+- Exact commit message: `docs(client): finalize readme and production readiness`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S19 (server hardening) only, then STOP.
+- Next step: none planned in the master plan — owner deployment (Vercel × 2 + env checklist) is the remaining work.

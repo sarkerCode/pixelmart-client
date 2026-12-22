@@ -285,7 +285,9 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
               <PanelLeft aria-hidden />
             </Button>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-semibold">{title}</h1>
+              {/* The page content owns the h1; the topbar label is neutral
+                  text so each route has exactly one main heading (a11y). */}
+              <p className="truncate text-base font-semibold">{title}</p>
               <p className="truncate text-xs text-muted-foreground">
                 PixelMart Dashboard
               </p>
