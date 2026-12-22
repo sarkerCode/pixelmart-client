@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C20 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C21 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C21** — `feat(client): add seller overview with charts` (`/dashboard/seller` from S16: status counts, units/gross/10%/90%, weighted avg rating, Recharts 6-month units+gross chart, best sellers; build milestone passed).
 - **C20** — `feat(client): add buyer reviews and profile pages` (`/dashboard/buyer/reviews` reusing C16 edit/delete furniture against S15 `/me`, removed reviews flagged; `/dashboard/buyer/profile` with name/phone/bio + ImgBB-proxy photo, email/role/status locked; typecheck/lint/build pass, routes smoke 200).
 - **C19** — `feat(client): add buyer purchases and downloads` (`/dashboard/buyer/purchases`: paginated S13 table, detail dialog with items/totals/statuses/paid-at/transaction-id, per-item S15 downloads for paid orders via authed object-URL helper; server DTO gained paid `transactionId`); typecheck/lint/build pass, live check 6/6.
 - **C18** — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` inside the C8 buyer guard: 4 stat cards + recent purchases, all from S16 `GET /api/stats/buyer`, no client-side stat math; typecheck/lint/build pass).
@@ -46,7 +47,7 @@ Last updated: 2026-12-22 (C20 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C21** (client, per master-plan execution order `… → C20 → C21 → C22 → …`) — `feat(client): add seller overview with charts`: `/dashboard/seller` from S16 seller stats (status counts, sales, earnings estimate, avg rating, monthly Recharts, best sellers). **Build milestone.** No new secrets.
+- **C22** (client, per master-plan execution order `… → C21 → C22 → C23 → …`) — `feat(client): implement seller add product form`: `/dashboard/seller/products/add` — all fields, S8 category select, ImgBB-proxy previews, Blob direct upload via S10 token, validation (type/size, discount<price) → Pending. No new secrets.
 
 ## Step checklist
 
@@ -70,7 +71,7 @@ Last updated: 2026-12-22 (C20 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C18 — buyer overview (depends S16)
 - [x] C19 — buyer purchases + downloads
 - [x] C20 — buyer reviews + profile
-- [ ] C21 — seller overview + charts (build milestone, depends S16)
+- [x] C21 — seller overview + charts (build milestone, depends S16)
 - [ ] C22 — seller add product (depends S8/S10)
 - [ ] C23 — seller product management
 - [ ] C24 — seller sales + earnings
@@ -83,7 +84,13 @@ Last updated: 2026-12-22 (C20 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C20
+## Files changed at C21
+
+- `components/dashboard/seller-overview.tsx` + `app/dashboard/seller/page.tsx` — seller overview inside the C8 seller guard: 4 stat cards (products total+approved/pending subtext, units sold, net earnings with gross/commission subtext, weighted avg rating), products-by-status list, **Recharts** composed chart (units bars + gross line, dual axes, currency tooltip) over the S16 zero-filled 6-month series, top-5 best sellers, quick actions to Add/My Products/Sales/Earnings (C22–C24 routes). All figures from `GET /api/stats/seller` — no dummy/client-computed stats. Loading/error states included.
+- `lib/types.ts` — `SellerStats`.
+- No new dependencies (recharts was installed at C2), no new env vars.
+
+History — files changed at C20:
 
 - `components/dashboard/buyer-reviews.tsx` + `app/dashboard/buyer/reviews/page.tsx` — own reviews from S15 `GET /api/reviews/me` (product link, stars, comment, date; admin-removed flagged with reason and locked from editing but still deletable), inline edit (shared `StarInput`/`StarsRow` now exported from `product-reviews.tsx`) + confirm-dialog delete, pagination, skeleton/error/empty states; mutations invalidate reviews + buyer-stats caches.
 - `components/dashboard/buyer-profile.tsx` + `app/dashboard/buyer/profile/page.tsx` — name/phone/bio form + photo (selected file → C6 `compressProfileImage` → S7 ImgBB proxy multipart → `PATCH /api/users/me`; remove-photo sends `image: ""` which the server clears). Email/role/status shown as locked read-only fields. Prefill once per user from the C8 DB profile; `retry()` refreshes the shell after save.
@@ -247,7 +254,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C20)
+## Tests + results (C21)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (**build milestone**); `/dashboard/seller` in route table.
+- Live smoke: built client serves `/dashboard/seller` 200 (guard shell). S16 seller figures live-verified exact at S16 (21/21); chart rendering is client-side Recharts (compile-verified; DOM observation not driven headlessly — known limit).
+
+History — C20 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; both buyer routes in the route table.
 - Live smoke (built client): `/dashboard/buyer/reviews` and `/dashboard/buyer/profile` both respond 200 (guard shells). DOM interaction not driven headlessly (known limit); underlying endpoints live-verified at S15 (36/36), S7 (29/29), C6 (14/14).
@@ -387,6 +399,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add buyer reviews and profile pages`
+- Exact commit message: `feat(client): add seller overview with charts`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C21 (seller overview + charts, build milestone) only, then STOP.
+- Next step: C22 (seller add product form) only, then STOP.

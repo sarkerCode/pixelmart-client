@@ -226,6 +226,30 @@ export interface BuyerStats {
   recentPurchases: Order[];
 }
 
+/** Seller dashboard stats (S16). */
+export interface SellerStats {
+  productsByStatus: {
+    pending: number;
+    approved: number;
+    rejected: number;
+    archived: number;
+    total: number;
+  };
+  totalSales: number;
+  grossEarnings: number;
+  commission: number;
+  netEarnings: number;
+  avgRating: number;
+  monthlySales: { month: string; label: string; units: number; gross: number }[];
+  bestSellers: {
+    productId: string;
+    name: string;
+    image: string | null;
+    units: number;
+    revenue: number;
+  }[];
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];
