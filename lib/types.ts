@@ -280,6 +280,26 @@ export interface SellerProductsPage {
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
+/** Seller sales line (C24 companion endpoint). */
+export interface SellerSale {
+  orderId: string;
+  date: string;
+  productId: string;
+  product: { name: string; image: string | null } | null;
+  quantity: number;
+  price: number;
+  gross: number;
+  commission: number;
+  net: number;
+}
+
+/** `GET /api/stats/seller/sales` payload (C24). */
+export interface SellerSalesPage {
+  sales: SellerSale[];
+  totals: { lines: number; units: number; gross: number; commission: number; net: number };
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];

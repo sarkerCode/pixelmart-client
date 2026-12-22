@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C23 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C24 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C24** — `feat(client): add seller sales and earnings pages` (`/dashboard/seller/sales` line table with gross/10%/90% from the new scoped `GET /api/stats/seller/sales`; `/dashboard/seller/earnings` totals + 6-month net history from S16; live check 12/12).
 - **C23** — `feat(client): implement seller product management` (`/dashboard/seller/products` table w/ status filter, rejection banner, view/edit/archive + confirm dialog, pagination; `/products/[id]/edit` form w/ edit→pending notice, image management, optional Blob file replacement; live sequence 10/10).
 - **C22** — `feat(client): implement seller add product form` (`/dashboard/seller/products/add`: all fields, S8 category select, ImgBB-proxy previews w/ client compression, product file direct to private Blob via S10 token passthrough with progress + retry-without-reupload, → pending; full network sequence live-verified 7/7 incl. real passthrough upload).
 - **C21** — `feat(client): add seller overview with charts` (`/dashboard/seller` from S16: status counts, units/gross/10%/90%, weighted avg rating, Recharts 6-month units+gross chart, best sellers; build milestone passed).
@@ -49,7 +50,7 @@ Last updated: 2026-12-22 (C23 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C24** (client, per master-plan execution order `… → C23 → C24 → C25 → …`) — `feat(client): add seller sales and earnings pages`: `/dashboard/seller/sales` (own order items: order id, product, date, qty, gross, commission, net) + `/dashboard/seller/earnings` (gross, 10% commission, 90% net, history from paid orders). No new secrets. (May need a seller-sales list endpoint beyond S16 stats — check at that step.)
+- **C25** (client, per master-plan execution order `… → C24 → C25 → C26 → …`) — `feat(client): add seller reviews and profile pages`: `/dashboard/seller/reviews` (filter product+rating, read-only) + `/dashboard/seller/profile` (editable safe fields/photo; public profile link + approved listing count). No new secrets. (Reviews list may need a seller-scoped endpoint beyond S15's public/admin lists — check at that step.)
 
 ## Step checklist
 
@@ -76,7 +77,7 @@ Last updated: 2026-12-22 (C23 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C21 — seller overview + charts (build milestone, depends S16)
 - [x] C22 — seller add product (depends S8/S10)
 - [x] C23 — seller product management
-- [ ] C24 — seller sales + earnings
+- [x] C24 — seller sales + earnings
 - [ ] C25 — seller reviews + profile
 - [ ] C26 — admin overview (depends S16)
 - [ ] C27 — admin users + seller applications
@@ -86,7 +87,15 @@ Last updated: 2026-12-22 (C23 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C23
+## Files changed at C24
+
+- `components/dashboard/seller-sales.tsx` + `app/dashboard/seller/sales/page.tsx` — sales table (short order id, product link, date, qty, gross, commission, net per line) with top totals cards and pagination from `GET /api/stats/seller/sales`.
+- `components/dashboard/seller-earnings.tsx` + `app/dashboard/seller/earnings/page.tsx` — gross/commission/net cards (S16) + 6-month earnings history table (net per month = 90% of that month's gross).
+- `lib/types.ts` — `SellerSale`, `SellerSalesPage`.
+- Server companion (same checkpoint): `stats.controller.ts` `getSellerSales` (paid order lines scoped to the caller, product lookup, integer-cent gross/commission/net, scoped totals + pagination) mounted at `GET /api/stats/seller/sales` (seller-guarded, zod pagination 400s); README updated.
+- No new dependencies, no new env vars.
+
+History — files changed at C23:
 
 - `components/dashboard/seller-products.tsx` + `app/dashboard/seller/products/page.tsx` — management table (thumbnail+name, category name, effective price, sales, rating, status badge, date) from S10 `GET /api/products/me` with status filter + pagination; **rejection banner** listing rejected products with reasons (plus row-level reason); public-view action, edit route, **archive via confirm dialog** (soft delete); skeleton/error/empty states.
 - `components/dashboard/seller-product-edit.tsx` + `app/dashboard/seller/products/[id]/edit/page.tsx` — edit form prefilled from `GET /api/products/me/:id` (all fields, category select, price/discount validation, tags, fileType); previews: existing URLs removable + new uploads appended via ImgBB proxy; optional **replacement product file** via direct private-Blob upload (otherwise current file/size kept); prominent notice that saving returns the product to **pending** (server-enforced); archived products render a locked notice instead of the form.
@@ -270,7 +279,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C23)
+## Tests + results (C24)
+
+- Client `npm run typecheck`/`lint`/`build` — all exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
+- Live check (temp script, deleted after; seeded paid/pending orders incl. another seller's line, built servers): **12/12 PASS** — only own paid lines (3; pending + other-seller excluded), totals units 4 / gross $102 / commission $10.20 / net $91.80, line math ($60 → $6 → $54), product summaries, pagination (page 2 size 2), invalid page 400, unauthenticated 401, both routes serve, cleanup verified. DOM not driven headlessly (known limit).
+
+History — C23 tests:
 
 - `npm run typecheck` — exit 0 (after fixing a closure-narrowing error on the guarded product). `npm run lint` — exit 0. `npm run build` — exit 0; both routes in the table.
 - Live sequence check (temp script, deleted after; built servers, staged seller): **10/10 PASS** — create pending → DB-approve → my-list/detail → **PATCH edit returns it to pending with new price/discount applied** → archive → edit-archived 400; both dashboard routes serve 200; cleanup verified. (Seller endpoints themselves were live-verified at S10; DOM not driven headlessly — known limit.)
@@ -425,6 +439,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): implement seller product management`
+- Exact commit message: `feat(client): add seller sales and earnings pages`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C24 (seller sales + earnings) only, then STOP.
+- Next step: C25 (seller reviews + profile) only, then STOP.
