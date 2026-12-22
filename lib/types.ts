@@ -250,6 +250,36 @@ export interface SellerStats {
   }[];
 }
 
+/** Seller-owned product DTO (S10): includes storageKey + rejectionReason. */
+export interface SellerProduct {
+  id: string;
+  name: string;
+  description: string;
+  shortDescription: string | null;
+  images: string[];
+  status: ProductStatus;
+  sellerId: string;
+  categoryId: string;
+  price: number;
+  discountPrice: number | null;
+  tags: string[];
+  fileType: string;
+  fileSize: number;
+  storageKey: string;
+  totalSales: number;
+  avgRating: number;
+  ratingCount: number;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `GET /api/products/me` payload (S10). */
+export interface SellerProductsPage {
+  products: SellerProduct[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];
