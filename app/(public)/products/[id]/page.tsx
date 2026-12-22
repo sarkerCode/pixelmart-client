@@ -13,9 +13,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BuyActions } from "@/components/product/buy-actions";
+import { ProductReviews } from "@/components/reviews/product-reviews";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -297,15 +298,21 @@ export default async function ProductDetailsPage({
               </p>
             )}
             <p className="rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground">
-              Only buyers who purchased this product can review it. The full
-              review list opens once reviews are live.
+              Only buyers who purchased this product can review it. Read and
+              write verified reviews below.
             </p>
-            <Button type="button" variant="outline" className="w-full" disabled>
-              Write a review
-            </Button>
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle>Verified reviews</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ProductReviews productId={product.id} sellerId={product.sellerId} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

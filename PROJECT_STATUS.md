@@ -1,9 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C15 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C16 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C16** — `feat(client): implement product review interface` (verified reviews section on `/products/[id]`: paginated list, star/comment form for eligible buyers, own-review edit + confirm-dialog delete, seller-own-product and non-buyer/guest states; server enforces paid-only/one-per-buyer at S15; typecheck/lint/build pass).
+- **S15** (server) — `feat(server): add secure downloads and reviews api` (`c26b1e2` in `pixelmart-server`: paid-gated private Blob streaming, paid-only reviews with rating recompute + admin soft-remove; 36/36 live checks). See server `PROJECT_STATUS.md`.
 - **C15** — `feat(client): add stripe flow and payment result pages` (checkout creates the S13 order then redirects to the S14 hosted Stripe session, with same-order retry if session creation fails; `/checkout/success` + `/checkout/cancelled` show server-verified status via polling `GET /api/orders/:id` — redirect/`session_id` never trusted as proof of payment; typecheck/lint/build pass, route smoke 6/6).
 - **S14** (server) — `feat(server): integrate stripe checkout and webhook` (`3a1ffd1` in `pixelmart-server`: hosted session from order snapshot, signature-verified webhook, transactional exactly-once paid transition; 17/17 live checks). See server `PROJECT_STATUS.md`.
 - **C14** — `feat(client): add cart and checkout pages` (guest-allowed localStorage cart with dedupe + header badge + card/detail add buttons; protected `/checkout` resolving DB profile reload-safely, buyer-only, posts to S13 with server-confirmed totals, revalidation errors surfaced inline with cart preserved; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8).
@@ -38,7 +40,7 @@ Last updated: 2026-12-22 (C15 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S15** (server, per master-plan execution order `… → C15 → S15 → C16 → …`) — `feat(server): add secure downloads and reviews api`: `GET /api/downloads/:productId` (buyer + paid order containing product → private Blob read server-side, never expose token/public URL, else 403); reviews paid-only create, 1 per buyer/product, own update/delete, seller-cannot-review-own, admin remove+reason, recompute `avgRating`/count. No new secrets (Blob token already configured at S10).
+- **C17** (client, per master-plan execution order `… → C16 → C17 → S16 → …`) — `feat(client): add become seller and public seller profile`: `/become-seller` (protected buyer) store form + status card (pending/approved/rejected; approved → seller dashboard CTA); public `/sellers/[id]` profile (S7). No new secrets.
 
 ## Step checklist
 
@@ -57,7 +59,7 @@ Last updated: 2026-12-22 (C15 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C13 — product details
 - [x] C14 — cart + checkout
 - [x] C15 — Stripe flow + result pages (depends S14)
-- [ ] C16 — review interface
+- [x] C16 — review interface
 - [ ] C17 — become-seller + public seller profile
 - [ ] C18 — buyer overview (depends S16)
 - [ ] C19 — buyer purchases + downloads
@@ -75,7 +77,14 @@ Last updated: 2026-12-22 (C15 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C15
+## Files changed at C16
+
+- `components/reviews/product-reviews.tsx` (new) — verified reviews section: paginated public list (`GET /api/reviews/product/:id`, buyer avatar/name/stars/date/comment, skeleton/error/empty states); write form (star picker + comment) shown only to signed-in buyers who haven't reviewed — guests get a sign-in prompt (`returnTo` to the product), the seller gets an own-product notice, non-buyer roles and already-reviewed buyers get their state instead (own review card with inline edit + **confirm-dialog delete**). Server messages (paid-only 403, duplicate 409, removed 409) surface inline + toast. Mutations invalidate the reviews queries and `router.refresh()` so the server-rendered rating summary updates.
+- `app/(public)/products/[id]/page.tsx` — adds the full-width "Verified reviews" card with `<ProductReviews>`; summary card's placeholder note/disabled button replaced (rating summary itself unchanged).
+- `lib/types.ts` — `ReviewBuyer`, `ProductReview`, `ProductReviewsPage` (S15 DTO mirror).
+- No new dependencies (Dialog/Textarea primitives already present), no new env vars.
+
+History — files changed at C15:
 
 - `components/cart/checkout-page.tsx` — Stripe flow: Place order now (1) creates the order via S13, (2) clears the cart, (3) creates the S14 checkout session and redirects the browser to the hosted Stripe URL. If session creation fails after the order exists, a **Retry payment** card targets that same order (no duplicate); if order creation itself fails, the inline alert + intact cart behavior from C14 is unchanged.
 - `components/cart/payment-result.tsx` (new) — shared success/cancelled result logic: reads only `orderId` (the `session_id` redirect param is deliberately ignored as proof), polls `GET /api/orders/:id` every 3s while `paymentStatus === "pending"`, then renders by **server** state: paid → "Payment confirmed" + itemized totals + View purchases (`/dashboard/buyer/purchases`, arrives C19 — link 404s until then, expected mid-plan); success+pending → "Confirming your payment…" graceful state with manual recheck; cancelled/failed → retry-payment button (new S14 session for the same order → redirect) + error surfacing. Signed-out → sign-in prompt preserving the result URL as `returnTo`; missing `orderId` → missing-reference card.
@@ -205,7 +214,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C15)
+## Tests + results (C16)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0 (one unused `Button` import warning found and fixed). `npm run build` — exit 0.
+- The S15 endpoints this UI calls were live-verified 36/36 at S15 (create/edit/delete/duplicate/paid-gating/recompute). DOM interaction (star form submit, edit, delete dialog) was not driven headlessly this session — same known limit as C14/C15; recommend a browser pass when C19/C20 reuse this furniture.
+
+History — C15 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0 (one unused-import warning found and fixed). `npm run build` — exit 0; `/checkout/success` + `/checkout/cancelled` are dynamic (ƒ) routes.
 - Route smoke (temp script, deleted after; built client + built API): **6/6 PASS** — health 200; success page with a fake `session_id` renders the session-pending skeleton (SSR never shows "paid" from redirect params); cancelled page without `orderId` renders the missing-reference state; `/checkout` 200.
@@ -319,6 +333,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add stripe flow and payment result pages`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S14 committed this session too: server `3a1ffd1`); hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S15 (server downloads + reviews) only, then STOP.
+- Exact commit message: `feat(client): implement product review interface`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S15 committed this session too: server `c26b1e2`); hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: C17 (become-seller + public seller profile) only, then STOP.

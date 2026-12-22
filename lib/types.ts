@@ -164,6 +164,34 @@ export interface CheckoutSession {
   url: string;
 }
 
+/** Review buyer summary embedded by S15 review DTOs. */
+export interface ReviewBuyer {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+/** Review DTO (S15): public list shape; `/me` adds product + removal fields. */
+export interface ProductReview {
+  id: string;
+  buyerId: string;
+  buyer: ReviewBuyer | null;
+  productId: string;
+  product?: { id: string; name: string } | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  removedAt?: string | null;
+  removalReason?: string | null;
+}
+
+/** `GET /api/reviews/product/:id` payload (S15). */
+export interface ProductReviewsPage {
+  reviews: ProductReview[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];
