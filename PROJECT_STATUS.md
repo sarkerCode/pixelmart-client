@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C28 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C29 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C29** — `feat(client): add admin payments and review moderation` (`/dashboard/admin/payments` read-only safe ledger w/ transaction search + status filter backed by a new admin payments endpoint; `/dashboard/admin/reviews` moderation w/ search/rating filters and remove-with-required-reason; live check 16/16).
 - **C28** — `feat(client): add admin products and orders management` (`/dashboard/admin/products` all-statuses moderation w/ approve/reject-reason/archive/delete; `/dashboard/admin/orders` read-only search/filter/detail backed by a new admin orders endpoint with buyer summaries and paid transaction ids; live check 16/16).
 - **C27** — `feat(client): add admin users and seller applications` (`/dashboard/admin/users` searchable table + manage dialog (role change, block/unblock, last-admin note and server message surfacing); `/dashboard/admin/seller-applications` queue with status filter, detail dialog, approve and reject-with-required-reason; typecheck/lint/build pass, routes 200).
 - **C26** — `feat(client): add admin dashboard overview` (`/dashboard/admin` from S16: users by role, products/pending, orders, verified revenue, monthly revenue + registrations Recharts, category distribution; admin navy sidebar applied per plan §3; typecheck/lint/build pass, route 200).
@@ -54,7 +55,7 @@ Last updated: 2026-12-22 (C28 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C29** (client, per master-plan execution order `… → C28 → C29 → S19 → …`) — `feat(client): add admin payments and review moderation`: Admin Payments (search transactionId, filter status, safe validation fields, no secrets) + Reviews moderation (list, remove+reason required). Payments may need an admin payments endpoint at that step. No new secrets.
+- **S19** (server, per master-plan execution order `… → C29 → S19 → S20 → C30`) — `feat(server): harden validation security and production cors`: zod validation across inputs, ownership/RBAC audit of every route, rate-limit AI + uploads, production CORS audit, no sensitive payment fields in responses. No new secrets.
 
 ## Step checklist
 
@@ -86,12 +87,20 @@ Last updated: 2026-12-22 (C28 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C26 — admin overview (depends S16)
 - [x] C27 — admin users + seller applications
 - [x] C28 — admin products + orders
-- [ ] C29 — admin payments + review moderation
+- [x] C29 — admin payments + review moderation
 - [ ] C30 — final polish/README/prod readiness (build milestone)
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C28
+## Files changed at C29
+
+- `components/dashboard/admin-payments.tsx` + `app/dashboard/admin/payments/page.tsx` — read-only payment ledger table (truncated transaction id + gateway, order id/status/total, amount, status badge, validated/created timestamps), transaction search + status filter, pagination, skeleton/error/empty states.
+- `components/dashboard/admin-reviews.tsx` + `app/dashboard/admin/reviews/page.tsx` — review moderation list (buyer, stars, product link, removed flag + reason), comment search + rating filter, remove dialog with **required reason** (server soft-removes and recomputes the product rating), pagination.
+- `lib/types.ts` — `AdminPayment`, `AdminPaymentsPage`.
+- Server companion (same checkpoint): `payment.controller.ts` `listAdminPayments` (transaction regex search, status filter, pagination, safe DTO + minimal order summary) mounted at `GET /api/payments/admin` behind `verifyAdmin` in `payment.routes.ts`; README updated.
+- No new dependencies, no new env vars.
+
+History — files changed at C28:
 
 - `components/dashboard/admin-products.tsx` + `app/dashboard/admin/products/page.tsx` — S11-backed moderation: all statuses, status filter + search, pagination; approve / reject-with-required-reason / archive / hard-delete (confirm dialog; the server also removes the Blob) with per-product reason display.
 - `components/dashboard/admin-orders.tsx` + `app/dashboard/admin/orders/page.tsx` — read-only orders table (order id/date, buyer name+email, item count, total, payment/order badges), search by order id or buyer email/name, combined status filter, detail dialog (items, totals, statuses, placed/paid timestamps, transaction id, buyer). **No mark-paid UI** (explicit note in the dialog).
@@ -313,7 +322,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C28)
+## Tests + results (C29)
+
+- Client `npm run typecheck`/`lint`/`build` — exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
+- Live check (temp script, deleted after; staged admin + buyer, seeded paid/pending payments + a review, built servers): **16/16 PASS** — payments list with order summary; the row exposes exactly the safe fields (no secrets/session internals); transaction search (2); paid filter; invalid status 400; buyer 403; unauthenticated 401; reviews comment search (1); remove without reason 400; remove with reason 200; product rating recomputed to 0/0; removed review stays flagged for admins; both routes serve; cleanup verified.
+
+History — C28 tests:
 
 - Client `npm run typecheck`/`lint`/`build` — exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
 - Live check (temp script, deleted after; staged admin + buyer with paid/pending orders, built servers): **16/16 PASS** — admin list with buyer summaries + paid transaction id; search by order id (1); search by buyer email (2); status filter; combined status+search; invalid status/page 400; detail 200 with buyer+tx / unknown 404; buyer 403; unauthenticated 401; both routes serve; cleanup verified.
@@ -493,6 +507,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add admin products and orders management`
+- Exact commit message: `feat(client): add admin payments and review moderation`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C29 (admin payments + review moderation) only, then STOP.
+- Next step: S19 (server hardening) only, then STOP.

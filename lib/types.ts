@@ -301,6 +301,31 @@ export interface SellerSalesPage {
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
+/** Admin payment row (C29): safe validation fields only. */
+export interface AdminPayment {
+  id: string;
+  orderId: string;
+  transactionId: string;
+  gateway: string;
+  amount: number;
+  status: PaymentStatus;
+  validatedAt: string | null;
+  createdAt: string;
+  order: {
+    id: string;
+    buyerId: string;
+    total: number;
+    paymentStatus: PaymentStatus;
+    orderStatus: OrderStatus;
+  } | null;
+}
+
+/** Admin payments list payload (C29). */
+export interface AdminPaymentsPage {
+  payments: AdminPayment[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
 /** Admin product list payload (S11, seller DTO shape). */
 export interface AdminProductsPage {
   products: SellerProduct[];
