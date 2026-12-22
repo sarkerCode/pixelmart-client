@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C21 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C22 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C22** — `feat(client): implement seller add product form` (`/dashboard/seller/products/add`: all fields, S8 category select, ImgBB-proxy previews w/ client compression, product file direct to private Blob via S10 token passthrough with progress + retry-without-reupload, → pending; full network sequence live-verified 7/7 incl. real passthrough upload).
 - **C21** — `feat(client): add seller overview with charts` (`/dashboard/seller` from S16: status counts, units/gross/10%/90%, weighted avg rating, Recharts 6-month units+gross chart, best sellers; build milestone passed).
 - **C20** — `feat(client): add buyer reviews and profile pages` (`/dashboard/buyer/reviews` reusing C16 edit/delete furniture against S15 `/me`, removed reviews flagged; `/dashboard/buyer/profile` with name/phone/bio + ImgBB-proxy photo, email/role/status locked; typecheck/lint/build pass, routes smoke 200).
 - **C19** — `feat(client): add buyer purchases and downloads` (`/dashboard/buyer/purchases`: paginated S13 table, detail dialog with items/totals/statuses/paid-at/transaction-id, per-item S15 downloads for paid orders via authed object-URL helper; server DTO gained paid `transactionId`); typecheck/lint/build pass, live check 6/6.
@@ -47,7 +48,7 @@ Last updated: 2026-12-22 (C21 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C22** (client, per master-plan execution order `… → C21 → C22 → C23 → …`) — `feat(client): implement seller add product form`: `/dashboard/seller/products/add` — all fields, S8 category select, ImgBB-proxy previews, Blob direct upload via S10 token, validation (type/size, discount<price) → Pending. No new secrets.
+- **C23** (client, per master-plan execution order `… → C22 → C23 → C24 → …`) — `feat(client): implement seller product management`: `/dashboard/seller/products` table (name/category/price/sales/rating/status/date), view/edit/delete-archive, rejection-reason banner, edit→Pending notice, pagination. No new secrets.
 
 ## Step checklist
 
@@ -72,7 +73,7 @@ Last updated: 2026-12-22 (C21 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C19 — buyer purchases + downloads
 - [x] C20 — buyer reviews + profile
 - [x] C21 — seller overview + charts (build milestone, depends S16)
-- [ ] C22 — seller add product (depends S8/S10)
+- [x] C22 — seller add product (depends S8/S10)
 - [ ] C23 — seller product management
 - [ ] C24 — seller sales + earnings
 - [ ] C25 — seller reviews + profile
@@ -84,7 +85,14 @@ Last updated: 2026-12-22 (C21 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C21
+## Files changed at C22
+
+- `components/dashboard/seller-add-product.tsx` + `app/dashboard/seller/products/add/page.tsx` — full add-product form inside the C8 seller guard: name/short+full description, S8 category `<select>` (public active list), price + optional discount (client `discount < price` check mirrors server), comma tags, fileType (auto-filled from the file extension), **product file** (required, ≤100MB, empty rejected) uploaded **directly to private Vercel Blob** via `@vercel/blob/client` `upload()` with `handleUploadUrl` = S10 passthrough + Bearer header and progress reporting; **previews** (≤10, C6 compression → S7 ImgBB proxy on submit). Submit sequence: previews → Blob file → `POST /api/products` (server forces `pending`); staged progress text; if create fails after the Blob upload the pathname is retained so retry skips re-upload. Success → toast + seller overview.
+- `lib/api.ts` — `getBearerToken()` export (for the Blob SDK header).
+- `package.json`/`package-lock.json` — added `@vercel/blob` (client SDK; browser bundle uses `/client` entry only — read-write token stays server-side).
+- No new env vars.
+
+History — files changed at C21:
 
 - `components/dashboard/seller-overview.tsx` + `app/dashboard/seller/page.tsx` — seller overview inside the C8 seller guard: 4 stat cards (products total+approved/pending subtext, units sold, net earnings with gross/commission subtext, weighted avg rating), products-by-status list, **Recharts** composed chart (units bars + gross line, dual axes, currency tooltip) over the S16 zero-filled 6-month series, top-5 best sellers, quick actions to Add/My Products/Sales/Earnings (C22–C24 routes). All figures from `GET /api/stats/seller` — no dummy/client-computed stats. Loading/error states included.
 - `lib/types.ts` — `SellerStats`.
@@ -254,7 +262,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C21)
+## Tests + results (C22)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/dashboard/seller/products/add` in route table.
+- Live sequence check (temp script, deleted after; built servers, staged seller): **7/7 PASS** — replicating the form's exact network flow: SDK `upload()` through our `/api/uploads/blob-token` passthrough with the seller Bearer token (pathname confined to `products/<sellerId>/…`, real private blob written then deleted in cleanup), ImgBB preview proxy 200, `POST /api/products` → **201 pending** with the uploaded storageKey, add-product route serves, cleanup verified. (One more tiny test preview now sits on the owner's ImgBB account, as at S7/C6.) Browser DOM submission itself not driven headlessly (known limit); each leg plus the page compile/route are verified.
+
+History — C21 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (**build milestone**); `/dashboard/seller` in route table.
 - Live smoke: built client serves `/dashboard/seller` 200 (guard shell). S16 seller figures live-verified exact at S16 (21/21); chart rendering is client-side Recharts (compile-verified; DOM observation not driven headlessly — known limit).
@@ -399,6 +412,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add seller overview with charts`
+- Exact commit message: `feat(client): implement seller add product form`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C22 (seller add product form) only, then STOP.
+- Next step: C23 (seller product management) only, then STOP.

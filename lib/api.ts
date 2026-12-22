@@ -66,6 +66,11 @@ async function getAuthToken(): Promise<string | null> {
   }
 }
 
+/** Bearer token for endpoints that need the header explicitly (e.g. Blob `upload()`). */
+export async function getBearerToken(): Promise<string | null> {
+  return getAuthToken();
+}
+
 function resolveUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
