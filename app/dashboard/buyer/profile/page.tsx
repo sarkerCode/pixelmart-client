@@ -1,5 +1,5 @@
-import { BuyerProfile } from "@/components/dashboard/buyer-profile";
+import { ProfileSettings } from "@/components/dashboard/profile-settings";
 
 export default function BuyerProfilePage() {
-  return <BuyerProfile />;
+  return <ProfileSettings />;
 }

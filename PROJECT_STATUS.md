@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C24 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C25 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C25** — `feat(client): add seller reviews and profile pages` (`/dashboard/seller/reviews` read-only w/ product+rating filters backed by a new seller-scoped endpoint; `/dashboard/seller/profile` reusing the generalized `ProfileSettings` with public storefront link + approved count; live check 14 pass + 1 explained artifact).
 - **C24** — `feat(client): add seller sales and earnings pages` (`/dashboard/seller/sales` line table with gross/10%/90% from the new scoped `GET /api/stats/seller/sales`; `/dashboard/seller/earnings` totals + 6-month net history from S16; live check 12/12).
 - **C23** — `feat(client): implement seller product management` (`/dashboard/seller/products` table w/ status filter, rejection banner, view/edit/archive + confirm dialog, pagination; `/products/[id]/edit` form w/ edit→pending notice, image management, optional Blob file replacement; live sequence 10/10).
 - **C22** — `feat(client): implement seller add product form` (`/dashboard/seller/products/add`: all fields, S8 category select, ImgBB-proxy previews w/ client compression, product file direct to private Blob via S10 token passthrough with progress + retry-without-reupload, → pending; full network sequence live-verified 7/7 incl. real passthrough upload).
@@ -50,7 +51,7 @@ Last updated: 2026-12-22 (C24 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C25** (client, per master-plan execution order `… → C24 → C25 → C26 → …`) — `feat(client): add seller reviews and profile pages`: `/dashboard/seller/reviews` (filter product+rating, read-only) + `/dashboard/seller/profile` (editable safe fields/photo; public profile link + approved listing count). No new secrets. (Reviews list may need a seller-scoped endpoint beyond S15's public/admin lists — check at that step.)
+- **C26** (client, per master-plan execution order `… → C25 → C26 → C27 → …`) — `feat(client): add admin dashboard overview`: `/dashboard/admin` from S16 admin stats (users/sellers/buyers/products/pending/orders/verified revenue + monthly revenue & registrations charts + category distribution). No new secrets.
 
 ## Step checklist
 
@@ -78,7 +79,7 @@ Last updated: 2026-12-22 (C24 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C22 — seller add product (depends S8/S10)
 - [x] C23 — seller product management
 - [x] C24 — seller sales + earnings
-- [ ] C25 — seller reviews + profile
+- [x] C25 — seller reviews + profile
 - [ ] C26 — admin overview (depends S16)
 - [ ] C27 — admin users + seller applications
 - [ ] C28 — admin products + orders
@@ -87,7 +88,15 @@ Last updated: 2026-12-22 (C24 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C24
+## Files changed at C25
+
+- `components/dashboard/seller-reviews.tsx` + `app/dashboard/seller/reviews/page.tsx` — read-only reviews on own products with product and rating filters, pagination, buyer avatar/name/stars/date/product link/comment, skeleton/error/empty states.
+- `components/dashboard/profile-settings.tsx` (moved from `buyer-profile.tsx`, generalized) + `app/dashboard/seller/profile/page.tsx` — `ProfileSettings({variant})`: the C20 form unchanged for buyers; the seller variant adds a public-storefront card (link to `/sellers/:id` + approved listing count from S7). `app/dashboard/buyer/profile/page.tsx` updated to the new import.
+- `lib/types.ts` unchanged (seller list reuses `ProductReviewsPage`).
+- Server companion (same checkpoint): `review.controller.ts` `listSellerReviews` (own products only via `productId $in`; optional `productId` must be theirs → 404 otherwise, invalid → 400; optional rating; excludes removed; buyer/product summaries; pagination) mounted at `GET /api/reviews/seller` (seller-guarded) in `review.routes.ts`; README updated.
+- No new dependencies, no new env vars.
+
+History — files changed at C24:
 
 - `components/dashboard/seller-sales.tsx` + `app/dashboard/seller/sales/page.tsx` — sales table (short order id, product link, date, qty, gross, commission, net per line) with top totals cards and pagination from `GET /api/stats/seller/sales`.
 - `components/dashboard/seller-earnings.tsx` + `app/dashboard/seller/earnings/page.tsx` — gross/commission/net cards (S16) + 6-month earnings history table (net per month = 90% of that month's gross).
@@ -279,7 +288,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C24)
+## Tests + results (C25)
+
+- Client `npm run typecheck`/`lint`/`build` — exit 0 (all three routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0 (after fixing an `$in` typing error).
+- Live check (temp script, deleted after; seeded own/other products + reviews incl. removed, built servers): **14 PASS, 1 explained** — own live reviews only (3; other seller's and removed excluded), product/rating filters, pagination, other-seller product filter 404, invalid ids/rating 400, unauthenticated 401, all three routes serve, cleanup verified. The single "fail" asserted every row has an embedded buyer, but the seeded reviews referenced a nonexistent buyer id, so the DTO correctly returned `buyer: null` (product summary present) — a harness artifact, not a defect.
+
+History — C24 tests:
 
 - Client `npm run typecheck`/`lint`/`build` — all exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
 - Live check (temp script, deleted after; seeded paid/pending orders incl. another seller's line, built servers): **12/12 PASS** — only own paid lines (3; pending + other-seller excluded), totals units 4 / gross $102 / commission $10.20 / net $91.80, line math ($60 → $6 → $54), product summaries, pagination (page 2 size 2), invalid page 400, unauthenticated 401, both routes serve, cleanup verified. DOM not driven headlessly (known limit).
@@ -439,6 +453,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add seller sales and earnings pages`
+- Exact commit message: `feat(client): add seller reviews and profile pages`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C25 (seller reviews + profile) only, then STOP.
+- Next step: C26 (admin dashboard overview) only, then STOP.

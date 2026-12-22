@@ -1,21 +1,23 @@
 "use client";
 
-import { Camera, Lock } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Camera, ExternalLink, Lock } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuthProfile } from "@/components/auth/auth-profile-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { apiPatch, apiPost, ApiError } from "@/lib/api";
+import { apiGet, apiPatch, apiPost, ApiError } from "@/lib/api";
 import { compressProfileImage } from "@/lib/image-compression";
-import type { ApiSuccess, UserSummary } from "@/lib/types";
+import type { ApiSuccess, PublicSellerProfile, UserSummary } from "@/lib/types";
 
 interface UploadResponse {
   success: boolean;
@@ -33,13 +35,15 @@ function initialsFor(name: string): string {
 }
 
 /**
- * Buyer profile (C20): name/phone/bio/photo editable through the S7
- * whitelist (`PATCH /api/users/me`); photo uploads go through the
- * server-side ImgBB proxy (D5) after client compression (C6 helper).
- * Email, role, and status are locked display fields — the server would
- * strip them from the PATCH body anyway.
+ * Profile settings (C20 buyer, reused at C25 for the seller): name/phone/
+ * bio/photo editable through the S7 whitelist (`PATCH /api/users/me`);
+ * photo uploads go through the server-side ImgBB proxy (D5) after client
+ * compression (C6 helper). Email, role, and status are locked display
+ * fields — the server would strip them from the PATCH body anyway.
+ * `variant="seller"` additionally shows the public storefront link and
+ * approved-listing count (S7 public seller DTO).
  */
-export function BuyerProfile() {
+export function ProfileSettings({ variant = "buyer" }: { variant?: "buyer" | "seller" }) {
   const { status, profile, retry } = useAuthProfile();
 
   const [name, setName] = useState("");
@@ -53,6 +57,14 @@ export function BuyerProfile() {
   const [formError, setFormError] = useState<string | null>(null);
   const prefilledFor = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const publicSellerQuery = useQuery({
+    queryKey: ["public-seller", profile?.id],
+    enabled: variant === "seller" && Boolean(profile?.id),
+    queryFn: () =>
+      apiGet<ApiSuccess<PublicSellerProfile>>(`/api/users/sellers/${profile?.id}`),
+    retry: false,
+  });
 
   // Prefill once per signed-in user (the profile provider refetches on
   // navigation; don't clobber in-progress edits).
@@ -152,6 +164,32 @@ export function BuyerProfile() {
           Your name, contact details, and photo as buyers and sellers see them.
         </p>
       </div>
+
+      {variant === "seller" ? (
+        <Card className="max-w-2xl">
+          <CardContent className="flex flex-wrap items-center gap-4 px-6 py-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-muted-foreground">Public storefront</p>
+              <p className="truncate font-semibold">{profile.name ?? "Your store"}</p>
+              <p className="text-xs text-muted-foreground">
+                {publicSellerQuery.data
+                  ? `${publicSellerQuery.data.data.productCount} approved ${publicSellerQuery.data.data.productCount === 1 ? "listing" : "listings"}`
+                  : publicSellerQuery.isError
+                    ? "Public profile unavailable right now"
+                    : "Loading storefront info…"}
+              </p>
+            </div>
+            <Link
+              href={`/sellers/${profile.id}`}
+              target="_blank"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <ExternalLink aria-hidden />
+              View public profile
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="max-w-2xl">
         <CardHeader>
