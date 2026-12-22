@@ -215,6 +215,15 @@ export interface SellerApplication {
   updatedAt: string;
 }
 
+/** Buyer dashboard stats (S16). */
+export interface BuyerStats {
+  purchases: number;
+  totalSpent: number;
+  downloadableCount: number;
+  reviewCount: number;
+  recentPurchases: Order[];
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];

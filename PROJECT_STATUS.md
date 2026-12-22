@@ -1,9 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C17 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C18 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C18** — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` inside the C8 buyer guard: 4 stat cards + recent purchases, all from S16 `GET /api/stats/buyer`, no client-side stat math; typecheck/lint/build pass).
+- **S18** (server) — `chore(server): add seed script and index verification` (`7413efe` in `pixelmart-server`: guarded idempotent `npm run seed` demo catalog, left in the dev DB; verified twice-run + production refusal + API checks). See server `PROJECT_STATUS.md`.
 - **S16** (server) — `feat(server): add aggregation dashboard statistics` (`f49fdd0` in `pixelmart-server`: scoped buyer/seller/admin `$aggregate` endpoints with 10%/90% seller split, zero-filled monthly series; 21/21 live checks). See server `PROJECT_STATUS.md`.
 - **C17** — `feat(client): add become seller and public seller profile` (protected `/become-seller` with AuthProfile guard, status cards for pending/approved/rejected + re-apply prefill; server-rendered `/sellers/[id]` with approved-product grid — the C13 seller links now resolve; typecheck/lint/build pass, live smoke 8 pass + 2 explained harness artifacts).
 - **C16** — `feat(client): implement product review interface` (verified reviews section on `/products/[id]`: paginated list, star/comment form for eligible buyers, own-review edit + confirm-dialog delete, seller-own-product and non-buyer/guest states; server enforces paid-only/one-per-buyer at S15; typecheck/lint/build pass).
@@ -42,7 +44,7 @@ Last updated: 2026-12-22 (C17 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S16** (server, per master-plan execution order `… → C17 → S16 → S18 → …`) — `feat(server): add aggregation dashboard statistics`: buyer/seller/admin `$aggregate` stats, ownership-scoped (seller: status counts, sales, gross, 10% commission/90% net, monthly sales+earnings, best sellers, avg rating). No new secrets.
+- **C19** (client, per master-plan execution order `… → C18 → C19 → C20 → …`) — `feat(client): add buyer purchases and downloads`: `/dashboard/buyer/purchases` table (order id, date, products, total, payment+order status), detail dialog with transaction info, Download button → S15 for paid items. No new secrets.
 
 ## Step checklist
 
@@ -63,7 +65,7 @@ Last updated: 2026-12-22 (C17 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C15 — Stripe flow + result pages (depends S14)
 - [x] C16 — review interface
 - [x] C17 — become-seller + public seller profile
-- [ ] C18 — buyer overview (depends S16)
+- [x] C18 — buyer overview (depends S16)
 - [ ] C19 — buyer purchases + downloads
 - [ ] C20 — buyer reviews + profile
 - [ ] C21 — seller overview + charts (build milestone, depends S16)
@@ -79,7 +81,13 @@ Last updated: 2026-12-22 (C17 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C17
+## Files changed at C18
+
+- `components/dashboard/buyer-overview.tsx` + `app/dashboard/buyer/page.tsx` — buyer overview inside the C8 guards: greeting from the DB profile, 4 stat cards (purchases / total spent / downloadable products / reviews written) and recent-purchases list (products, date, short order id, payment+order status badges, total), all rendered from S16 `GET /api/stats/buyer` (recent purchases reuse the S13 DTO). Loading skeletons, error card with retry, empty state with Explore CTA. "View all purchases" links to C19's page (404 until C19, expected).
+- `lib/types.ts` — `BuyerStats`.
+- No new dependencies, no new env vars.
+
+History — files changed at C17:
 
 - `components/seller/become-seller.tsx` + `app/(public)/become-seller/page.tsx` — protected page wrapped in `AuthProfileProvider` (C8/checkout pattern): pending skeleton, resolved guest → `/login?returnTo=/become-seller`, blocked card, admin notice; buyer states from `GET /api/seller-applications/me`: **pending** → under-review card (store + submitted date), **approved** (or already seller role) → approved card + seller-dashboard CTA, **rejected** → reason alert + form prefilled for re-apply, **none** → store name/description form (client validation mirrors S9 zod limits; account email shown as the contact). Submit posts S9 `POST /api/seller-applications`; server errors (incl. duplicate-pending 409) surface inline + toast.
 - `app/(public)/sellers/[id]/page.tsx` — server-rendered public profile: S7 seller DTO (avatar/initials, verified badge, bio, approved-product count, member-since), approved-products grid via S12 `sellerId` filter with category names (pending decoy verified absent); unknown seller → global not-found UI, API-down → error card. This resolves the seller links shipped at C13.
@@ -223,7 +231,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C17)
+## Tests + results (C18)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/dashboard/buyer` route present.
+- The S16 buyer-stats endpoint was live-verified 21/21 at S16 (exact figures incl. recent-purchases ordering). DOM interaction not driven headlessly this session — same known limit as C14–C17; the C8 guard + reload behavior under this page was browser-verified at C8.
+
+History — C17 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/become-seller` static, `/sellers/[id]` dynamic (ƒ).
 - Live smoke (temp script, deleted after; built servers, seeded promoted seller + approved/pending products, cleaned up): **8 PASS** — health; seller signup; `/sellers/:id` 200 rendering name/bio, the approved product card, pending decoy **absent**; `/become-seller` 200 with guard-pending skeleton. 2 checks failed on harness artifacts, verified by direct re-probe: (1) raw-HTML substring for the count line fails because React SSR inserts `<!-- -->` text separators between interpolated values (rendered text is correct); (2) unknown-seller URL returns HTTP **200 with the not-found UI** ("Seller not found" title) — Next streaming sends 200 before `notFound()` renders; identical behavior confirmed on the pre-existing C13 product page in this environment, so not a C17 regression.
@@ -348,6 +361,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add become seller and public seller profile`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S16 (server aggregation statistics) only, then STOP.
+- Exact commit message: `feat(client): add buyer dashboard overview`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S18 committed this session too: server `7413efe`); hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: C19 (buyer purchases + downloads) only, then STOP.
