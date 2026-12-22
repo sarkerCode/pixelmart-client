@@ -153,6 +153,8 @@ export interface Order {
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
   paidAt: string | null;
+  /** Latest paid gateway transaction id (C19), or null when unpaid. */
+  transactionId: string | null;
   createdAt: string;
   updatedAt: string;
 }

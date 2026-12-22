@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C18 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C19 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C19** — `feat(client): add buyer purchases and downloads` (`/dashboard/buyer/purchases`: paginated S13 table, detail dialog with items/totals/statuses/paid-at/transaction-id, per-item S15 downloads for paid orders via authed object-URL helper; server DTO gained paid `transactionId`); typecheck/lint/build pass, live check 6/6.
 - **C18** — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` inside the C8 buyer guard: 4 stat cards + recent purchases, all from S16 `GET /api/stats/buyer`, no client-side stat math; typecheck/lint/build pass).
 - **S18** (server) — `chore(server): add seed script and index verification` (`7413efe` in `pixelmart-server`: guarded idempotent `npm run seed` demo catalog, left in the dev DB; verified twice-run + production refusal + API checks). See server `PROJECT_STATUS.md`.
 - **S16** (server) — `feat(server): add aggregation dashboard statistics` (`f49fdd0` in `pixelmart-server`: scoped buyer/seller/admin `$aggregate` endpoints with 10%/90% seller split, zero-filled monthly series; 21/21 live checks). See server `PROJECT_STATUS.md`.
@@ -44,7 +45,7 @@ Last updated: 2026-12-22 (C18 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C19** (client, per master-plan execution order `… → C18 → C19 → C20 → …`) — `feat(client): add buyer purchases and downloads`: `/dashboard/buyer/purchases` table (order id, date, products, total, payment+order status), detail dialog with transaction info, Download button → S15 for paid items. No new secrets.
+- **C20** (client, per master-plan execution order `… → C19 → C20 → C21 → …`) — `feat(client): add buyer reviews and profile pages`: `/dashboard/buyer/reviews` (reuse C16 CRUD furniture against S15 `/api/reviews/me`) + `/dashboard/buyer/profile` (name/phone/bio/photo via ImgBB proxy; email/role/status locked). No new secrets.
 
 ## Step checklist
 
@@ -66,7 +67,7 @@ Last updated: 2026-12-22 (C18 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C16 — review interface
 - [x] C17 — become-seller + public seller profile
 - [x] C18 — buyer overview (depends S16)
-- [ ] C19 — buyer purchases + downloads
+- [x] C19 — buyer purchases + downloads
 - [ ] C20 — buyer reviews + profile
 - [ ] C21 — seller overview + charts (build milestone, depends S16)
 - [ ] C22 — seller add product (depends S8/S10)
@@ -81,7 +82,15 @@ Last updated: 2026-12-22 (C18 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C18
+## Files changed at C19
+
+- `components/dashboard/buyer-purchases.tsx` + `app/dashboard/buyer/purchases/page.tsx` — purchases table (short order id + date, product names, total, payment/order status badges) from S13 `GET /api/orders` with pagination; **detail dialog** (fresh `GET /api/orders/:id`: line items with per-item totals, subtotal/discount/total, both statuses, placed/paid dates, gateway `transactionId`) with **per-item Download buttons for paid orders**; loading/error/empty states.
+- `lib/api.ts` — `downloadAuthenticatedFile(path, fallbackName)`: Bearer-authed fetch → blob → temporary object URL anchor download (server `Content-Disposition` filename wins; JSON error envelopes become `ApiError`). No token/public Blob URL ever reaches the browser.
+- `lib/types.ts` — `Order.transactionId` (additive).
+- Server (same checkpoint, `pixelmart-server`): `order.controller.ts` `toOrderResponses` now includes the latest **paid** Payment's `transactionId` per order (one batched query; null when unpaid) — additive DTO change, verified live.
+- No new dependencies, no new env vars.
+
+History — files changed at C18:
 
 - `components/dashboard/buyer-overview.tsx` + `app/dashboard/buyer/page.tsx` — buyer overview inside the C8 guards: greeting from the DB profile, 4 stat cards (purchases / total spent / downloadable products / reviews written) and recent-purchases list (products, date, short order id, payment+order status badges, total), all rendered from S16 `GET /api/stats/buyer` (recent purchases reuse the S13 DTO). Loading skeletons, error card with retry, empty state with Explore CTA. "View all purchases" links to C19's page (404 until C19, expected).
 - `lib/types.ts` — `BuyerStats`.
@@ -231,7 +240,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C18)
+## Tests + results (C19)
+
+- Client `npm run typecheck` — exit 0. `npm run lint` — exit 0 (two unused-import warnings found and fixed). `npm run build` — exit 0; `/dashboard/buyer/purchases` in route table. Server `npx tsc --noEmit && npm run build` — exit 0.
+- Live check (temp script, deleted after; built servers, seeded paid+pending orders/payments, cleaned up): **6/6 PASS** — order list + detail expose the paid `transactionId`, pending order reads `null`, purchases route serves (guard shell), cleanup verified. The S15 byte-stream itself was verified 36/36 at S15; the browser object-URL save is compile-verified (same known headless-DOM limit).
+
+History — C18 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/dashboard/buyer` route present.
 - The S16 buyer-stats endpoint was live-verified 21/21 at S16 (exact figures incl. recent-purchases ordering). DOM interaction not driven headlessly this session — same known limit as C14–C17; the C8 guard + reload behavior under this page was browser-verified at C8.
@@ -361,6 +375,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add buyer dashboard overview`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S18 committed this session too: server `7413efe`); hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C19 (buyer purchases + downloads) only, then STOP.
+- Exact commit message: `feat(client): add buyer purchases and downloads`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (server DTO addition committed this session too); hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: C20 (buyer reviews + profile) only, then STOP.

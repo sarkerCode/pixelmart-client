@@ -180,3 +180,55 @@ export function apiDelete<T>(
 ): Promise<T> {
   return apiRequest<T>(path, { ...options, method: "DELETE" });
 }
+
+/**
+ * Authenticated binary download (C19): fetches `path` with the Bearer
+ * token (the server streams paid-owner files, S15) and triggers a browser
+ * save via a temporary object URL. Error envelopes are parsed into
+ * ApiError like JSON requests. The filename is only a fallback — the
+ * server's Content-Disposition filename wins when present.
+ */
+export async function downloadAuthenticatedFile(
+  path: string,
+  fallbackFilename: string,
+): Promise<void> {
+  const bearerToken = await getAuthToken();
+  const headers: Record<string, string> = {};
+  if (bearerToken) headers.Authorization = `Bearer ${bearerToken}`;
+
+  let response: Response;
+  try {
+    response = await fetch(resolveUrl(path), { headers });
+  } catch {
+    throw new ApiError(0, "Network error: could not reach the server");
+  }
+
+  if (!response.ok) {
+    const parsed = await parseBody(response);
+    throw new ApiError(response.status, errorMessage(parsed, response.status), parsed);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const starMatch = /filename\*=(?:UTF-8'')?([^;\n]+)/i.exec(disposition);
+  const plainMatch = /filename="?([^";\n]+)"?/i.exec(disposition);
+  let filename = fallbackFilename;
+  if (starMatch?.[1]) {
+    try {
+      filename = decodeURIComponent(starMatch[1].trim());
+    } catch {
+      filename = starMatch[1].trim();
+    }
+  } else if (plainMatch?.[1]) {
+    filename = plainMatch[1].trim();
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
