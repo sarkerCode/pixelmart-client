@@ -192,6 +192,29 @@ export interface ProductReviewsPage {
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
+/** Public seller profile DTO (S7): no email/phone exposure. */
+export interface PublicSellerProfile {
+  id: string;
+  name: string;
+  image: string | null;
+  bio: string | null;
+  role: UserRole;
+  createdAt: string;
+  productCount: number;
+}
+
+/** Seller application DTO (S9). */
+export interface SellerApplication {
+  id: string;
+  userId: string;
+  storeName: string;
+  storeDescription: string;
+  status: SellerApplicationStatus;
+  reason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];
