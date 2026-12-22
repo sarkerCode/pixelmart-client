@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { CheckCircle2, ShieldAlert, ShoppingCart, TriangleAlert } from "lucide-react";
+import { ShieldAlert, ShoppingCart, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiPost, ApiError } from "@/lib/api";
 import { signOut } from "@/lib/auth-client";
 import { effectiveCartPrice, formatMoney, useCart } from "@/lib/cart";
-import type { ApiSuccess, Order } from "@/lib/types";
+import type { ApiSuccess, CheckoutSession, Order } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 function CheckoutSkeleton() {
@@ -54,11 +54,14 @@ function NoticeCard({
 }
 
 /**
- * Checkout (C14, protected): resolves the DB profile first (reload-safe —
+ * Checkout (C14/C15, protected): resolves the DB profile first (reload-safe —
  * guests land on `/login?returnTo=/checkout` only once the session has
- * resolved), then places the order through S13, which recomputes every
- * price server-side. Server revalidation errors are surfaced inline and
- * the cart is kept intact so the buyer can fix it.
+ * resolved), places the order through S13 (server-recomputed prices), then
+ * creates an S14 Stripe Checkout Session and redirects to the hosted
+ * payment page. Server revalidation errors are surfaced inline and the
+ * cart is kept intact so the buyer can fix it; if the order was created
+ * but the payment session failed, a retry-payment action is offered for
+ * that same order instead of creating a duplicate.
  */
 function CheckoutContent() {
   const router = useRouter();
@@ -73,7 +76,7 @@ function CheckoutContent() {
   } = useCart();
   const [placing, setPlacing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [pendingPaymentOrderId, setPendingPaymentOrderId] = useState<string | null>(null);
   const redirectSent = useRef(false);
 
   // Guests → login with returnTo (single-flight; only after resolution).
@@ -84,41 +87,6 @@ function CheckoutContent() {
     }
   }, [status, router]);
 
-  if (placedOrder) {
-    return (
-      <div className="mx-auto flex w-full max-w-[1320px] flex-col items-center px-4 py-20 text-center sm:px-6 lg:px-8">
-        <CheckCircle2 className="size-12 text-success" aria-hidden />
-        <h1 className="mt-4 text-2xl font-bold tracking-tight">Order placed</h1>
-        <p className="mt-2 max-w-md text-muted-foreground">
-          Your order <span className="font-mono font-medium text-foreground">{placedOrder.id}</span>{" "}
-          was created and its prices were confirmed by the server. Secure payment is the next
-          step of the build — your order stays pending until payment completes.
-        </p>
-        <Card className="mt-6 w-full max-w-md text-left">
-          <CardContent className="space-y-2 py-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span className="tabular-nums">{formatMoney(placedOrder.subtotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Discount</span>
-              <span className="tabular-nums">−{formatMoney(placedOrder.discount)}</span>
-            </div>
-            <div className="flex justify-between border-t pt-2 font-bold">
-              <span>Total</span>
-              <span className="tabular-nums">{formatMoney(placedOrder.total)}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Payment status: {placedOrder.paymentStatus}
-            </p>
-          </CardContent>
-        </Card>
-        <Link href="/explore" className={cn(buttonVariants(), "mt-6")}>
-          Continue exploring
-        </Link>
-      </div>
-    );
-  }
 
   if (status === "pending" || status === "unauthenticated") {
     return <CheckoutSkeleton />;
@@ -181,6 +149,30 @@ function CheckoutContent() {
     );
   }
 
+  if (pendingPaymentOrderId) {
+    return (
+      <NoticeCard
+        icon={<TriangleAlert className="size-12 text-warning" aria-hidden />}
+        title="Payment is not complete yet"
+        action={
+          <>
+            <Button type="button" disabled={placing} onClick={() => void onRetryPayment()}>
+              {placing ? "Redirecting to secure payment…" : "Retry payment"}
+            </Button>
+            <Link href="/explore" className={buttonVariants({ variant: "outline" })}>
+              Browse products
+            </Link>
+          </>
+        }
+      >
+        Your order <span className="font-mono font-medium text-foreground">{pendingPaymentOrderId}</span>{" "}
+        was created, but secure payment could not start. You can retry the payment for this same
+        order — no duplicate order will be created.
+        {orderError ? <span className="mt-2 block text-destructive">{orderError}</span> : null}
+      </NoticeCard>
+    );
+  }
+
   if (!hydrated) return <CheckoutSkeleton />;
 
   if (items.length === 0) {
@@ -199,9 +191,35 @@ function CheckoutContent() {
     );
   }
 
+  async function redirectToStripe(orderId: string): Promise<void> {
+    const res = await apiPost<ApiSuccess<CheckoutSession>>("/api/payments/checkout-session", {
+      orderId,
+    });
+    window.location.href = res.data.url;
+  }
+
+  async function onRetryPayment() {
+    if (!pendingPaymentOrderId) return;
+    setPlacing(true);
+    setOrderError(null);
+    try {
+      await redirectToStripe(pendingPaymentOrderId);
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : "Could not start secure payment. Please try again.";
+      setOrderError(message);
+      toast.error(message);
+    } finally {
+      setPlacing(false);
+    }
+  }
+
   async function onPlaceOrder() {
     setPlacing(true);
     setOrderError(null);
+    let createdOrderId: string | null = null;
     try {
       const res = await apiPost<ApiSuccess<Order>>("/api/orders", {
         items: items.map((item) => ({
@@ -209,15 +227,22 @@ function CheckoutContent() {
           quantity: item.quantity,
         })),
       });
-      setPlacedOrder(res.data);
+      createdOrderId = res.data.id;
       clearCart();
-      toast.success("Order placed", { description: `Order ${res.data.id}` });
+      toast.success("Order created", {
+        description: `Order ${res.data.id} — redirecting to secure payment`,
+      });
+      await redirectToStripe(res.data.id);
     } catch (err) {
       const message =
         err instanceof ApiError
           ? err.message
           : "Could not place your order. Please try again.";
-      setOrderError(message);
+      if (createdOrderId) {
+        setPendingPaymentOrderId(createdOrderId);
+      } else {
+        setOrderError(message);
+      }
       toast.error(message);
     } finally {
       setPlacing(false);
@@ -263,7 +288,7 @@ function CheckoutContent() {
                     {item.name}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {formatMoney(effectiveCartPrice(item))} × {item.quantity}
+                    {formatMoney(effectiveCartPrice(item))} Ã— {item.quantity}
                   </p>
                 </div>
                 <p className="font-semibold tabular-nums">
@@ -294,8 +319,8 @@ function CheckoutContent() {
               <span className="tabular-nums">{formatMoney(total)}</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              The server revalidates every price when the order is placed — if a price changed,
-              you&apos;ll see the confirmed amounts before paying.
+              The server revalidates every price when the order is placed, and you&apos;ll be
+              redirected to secure Stripe payment to complete it.
             </p>
             <Button
               type="button"
@@ -304,7 +329,7 @@ function CheckoutContent() {
               disabled={placing}
               onClick={() => void onPlaceOrder()}
             >
-              {placing ? "Placing your order…" : "Place order"}
+              {placing ? "Redirecting to secure payment…" : "Place order"}
             </Button>
             <Link
               href="/cart"

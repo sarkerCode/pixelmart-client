@@ -157,6 +157,13 @@ export interface Order {
   updatedAt: string;
 }
 
+/** Stripe checkout-session creation response (S14, C15): redirect to `url`. */
+export interface CheckoutSession {
+  orderId: string;
+  sessionId: string;
+  url: string;
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];

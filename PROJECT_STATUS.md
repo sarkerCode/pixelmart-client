@@ -1,9 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C14 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C15 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C15** — `feat(client): add stripe flow and payment result pages` (checkout creates the S13 order then redirects to the S14 hosted Stripe session, with same-order retry if session creation fails; `/checkout/success` + `/checkout/cancelled` show server-verified status via polling `GET /api/orders/:id` — redirect/`session_id` never trusted as proof of payment; typecheck/lint/build pass, route smoke 6/6).
+- **S14** (server) — `feat(server): integrate stripe checkout and webhook` (`3a1ffd1` in `pixelmart-server`: hosted session from order snapshot, signature-verified webhook, transactional exactly-once paid transition; 17/17 live checks). See server `PROJECT_STATUS.md`.
 - **C14** — `feat(client): add cart and checkout pages` (guest-allowed localStorage cart with dedupe + header badge + card/detail add buttons; protected `/checkout` resolving DB profile reload-safely, buyer-only, posts to S13 with server-confirmed totals, revalidation errors surfaced inline with cart preserved; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8).
 - **S13** (server) — `feat(server): add orders api with server price validation` (uncommitted this session, see handoff below; `src/modules/order` in `pixelmart-server`: buyer create with DB-recomputed prices/discounts + forged-price stripping — `POST /api/orders {items:[{productId, quantity?}]}` → snapshotted items, unapproved/own rejected; own-only paginated list/detail; 22/22 live checks pass). See server `PROJECT_STATUS.md`.
 - **C13** — `feat(client): build product details page` (`/products/[id]` server-fetched, gallery, full details, seller link, rating summary, guest-aware buy actions, approved-only 404; browser-verified) — committed this session, see `git log`.
@@ -36,7 +38,7 @@ Last updated: 2026-12-22 (C14 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S14** (server, per master-plan execution order `… → C14 → S14 → C15 → …`) — `feat(server): integrate stripe checkout and webhook`: Checkout Session from validated order, `POST /api/payments/webhook` raw-body signature verify, idempotent on paid (payment record + order paid + `totalSales` increment). ⚠️ **GATED: owner must set server `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally first** (master plan §7) — stop and ask; never paste secrets in chat. Test card `4242 4242 4242 4242`.
+- **S15** (server, per master-plan execution order `… → C15 → S15 → C16 → …`) — `feat(server): add secure downloads and reviews api`: `GET /api/downloads/:productId` (buyer + paid order containing product → private Blob read server-side, never expose token/public URL, else 403); reviews paid-only create, 1 per buyer/product, own update/delete, seller-cannot-review-own, admin remove+reason, recompute `avgRating`/count. No new secrets (Blob token already configured at S10).
 
 ## Step checklist
 
@@ -54,7 +56,7 @@ Last updated: 2026-12-22 (C14 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C12 — explore (build milestone)
 - [x] C13 — product details
 - [x] C14 — cart + checkout
-- [ ] C15 — Stripe flow + result pages (depends S14)
+- [x] C15 — Stripe flow + result pages (depends S14)
 - [ ] C16 — review interface
 - [ ] C17 — become-seller + public seller profile
 - [ ] C18 — buyer overview (depends S16)
@@ -73,7 +75,15 @@ Last updated: 2026-12-22 (C14 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C14
+## Files changed at C15
+
+- `components/cart/checkout-page.tsx` — Stripe flow: Place order now (1) creates the order via S13, (2) clears the cart, (3) creates the S14 checkout session and redirects the browser to the hosted Stripe URL. If session creation fails after the order exists, a **Retry payment** card targets that same order (no duplicate); if order creation itself fails, the inline alert + intact cart behavior from C14 is unchanged.
+- `components/cart/payment-result.tsx` (new) — shared success/cancelled result logic: reads only `orderId` (the `session_id` redirect param is deliberately ignored as proof), polls `GET /api/orders/:id` every 3s while `paymentStatus === "pending"`, then renders by **server** state: paid → "Payment confirmed" + itemized totals + View purchases (`/dashboard/buyer/purchases`, arrives C19 — link 404s until then, expected mid-plan); success+pending → "Confirming your payment…" graceful state with manual recheck; cancelled/failed → retry-payment button (new S14 session for the same order → redirect) + error surfacing. Signed-out → sign-in prompt preserving the result URL as `returnTo`; missing `orderId` → missing-reference card.
+- `app/(public)/checkout/success/page.tsx` + `cancelled/page.tsx` — server wrappers reading `searchParams` (Next 16 Promise prop, like `/login`) and passing `orderId` down.
+- `lib/types.ts` — `CheckoutSession` response type.
+- No new dependencies, no new env vars. (Hosted redirect flow needs no publishable key client-side.)
+
+History — files changed at C14:
 
 - `lib/cart.tsx` (client) — cart store: module-level external store + React context (`CartProvider`/`useCart`), backed by localStorage (`pixelmart-cart-v1`, sanitized on read); `useSyncExternalStore` hydration-safe (server snapshot empty, `hydrated` flag) so no SSR mismatch; add dedupes by productId (quantity capped 99), `setQuantity` (0 removes), `removeItem`, `clearCart`; `cartTotals` in integer cents + `effectiveCartPrice` + `formatMoney` helpers. Guest-allowed.
 - `components/providers.tsx` — wraps the app in `CartProvider`.
@@ -195,7 +205,13 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C14)
+## Tests + results (C15)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0 (one unused-import warning found and fixed). `npm run build` — exit 0; `/checkout/success` + `/checkout/cancelled` are dynamic (ƒ) routes.
+- Route smoke (temp script, deleted after; built client + built API): **6/6 PASS** — health 200; success page with a fake `session_id` renders the session-pending skeleton (SSR never shows "paid" from redirect params); cancelled page without `orderId` renders the missing-reference state; `/checkout` 200.
+- Known limit: the full browser redirect (Stripe hosted page → webhook → success poll) was not driven headlessly this session — each leg is verified separately: session creation + webhook transition + replay at S14 (17/17, real test-mode session created), result-page rendering/polling logic compile- + smoke-verified here. Recommended manual check: pay with `4242 4242 4242 4242` via `stripe listen --forward-to localhost:5000/api/payments/webhook`.
+
+History — C14 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (extra check beyond the C14 gate); route table includes static `/cart` and `/checkout`.
 - Cart store test (temp script outside repo, deleted after; real `lib/cart.tsx` store driven via captured provider actions against a localStorage stub): **8/8 PASS** — dedupe merge (A qty 2 + B qty 1), 99-cap, `setQuantity` update + 0=remove, remove/clear persistence, totals 170/40/130 count 3, effective-price rules (valid discount wins; ≥price/negative ignored), money format.
@@ -303,6 +319,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add cart and checkout pages`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S13 committed this session too: server `e96b992`, client docs `1c389f1`); hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S14 (server Stripe) — **gated on owner setting `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in server `.env`**; ask owner, then STOP.
+- Exact commit message: `feat(client): add stripe flow and payment result pages`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S14 committed this session too: server `3a1ffd1`); hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: S15 (server downloads + reviews) only, then STOP.
