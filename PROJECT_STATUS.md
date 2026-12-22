@@ -1,9 +1,11 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C29 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S20 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S20** (server) — `docs(server): add vercel production entrypoint and readme` (`d381db8` in `pixelmart-server`: `api/index.ts` serverless handler + `vercel.json` rewrites, production README; entrypoint smoke 4/4). **All server steps S1–S20 are done.**
+- **S19** (server) — `feat(server): harden validation security and production cors` (`ce634ad`: AI/upload rate limits, 1MB JSON cap + 413, prod CORS/trust-proxy audit; 8/8 + 5/5 live checks).
 - **C29** — `feat(client): add admin payments and review moderation` (`/dashboard/admin/payments` read-only safe ledger w/ transaction search + status filter backed by a new admin payments endpoint; `/dashboard/admin/reviews` moderation w/ search/rating filters and remove-with-required-reason; live check 16/16).
 - **C28** — `feat(client): add admin products and orders management` (`/dashboard/admin/products` all-statuses moderation w/ approve/reject-reason/archive/delete; `/dashboard/admin/orders` read-only search/filter/detail backed by a new admin orders endpoint with buyer summaries and paid transaction ids; live check 16/16).
 - **C27** — `feat(client): add admin users and seller applications` (`/dashboard/admin/users` searchable table + manage dialog (role change, block/unblock, last-admin note and server message surfacing); `/dashboard/admin/seller-applications` queue with status filter, detail dialog, approve and reject-with-required-reason; typecheck/lint/build pass, routes 200).
@@ -55,7 +57,7 @@ Last updated: 2026-12-22 (C29 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S19** (server, per master-plan execution order `… → C29 → S19 → S20 → C30`) — `feat(server): harden validation security and production cors`: zod validation across inputs, ownership/RBAC audit of every route, rate-limit AI + uploads, production CORS audit, no sensitive payment fields in responses. No new secrets.
+- **C30** (client, final checkpoint) — `docs(client): finalize readme and production readiness`: README (name/purpose/live URLs/features/npm packages), SEO metadata, a11y/responsive audit, env audit (grep no secrets), Vercel env checklist (§8 of the master plan), production build + full reload/private-route smoke test. No new secrets.
 
 ## Step checklist
 
