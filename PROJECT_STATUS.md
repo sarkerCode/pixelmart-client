@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C19 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C20 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C20** — `feat(client): add buyer reviews and profile pages` (`/dashboard/buyer/reviews` reusing C16 edit/delete furniture against S15 `/me`, removed reviews flagged; `/dashboard/buyer/profile` with name/phone/bio + ImgBB-proxy photo, email/role/status locked; typecheck/lint/build pass, routes smoke 200).
 - **C19** — `feat(client): add buyer purchases and downloads` (`/dashboard/buyer/purchases`: paginated S13 table, detail dialog with items/totals/statuses/paid-at/transaction-id, per-item S15 downloads for paid orders via authed object-URL helper; server DTO gained paid `transactionId`); typecheck/lint/build pass, live check 6/6.
 - **C18** — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` inside the C8 buyer guard: 4 stat cards + recent purchases, all from S16 `GET /api/stats/buyer`, no client-side stat math; typecheck/lint/build pass).
 - **S18** (server) — `chore(server): add seed script and index verification` (`7413efe` in `pixelmart-server`: guarded idempotent `npm run seed` demo catalog, left in the dev DB; verified twice-run + production refusal + API checks). See server `PROJECT_STATUS.md`.
@@ -45,7 +46,7 @@ Last updated: 2026-12-22 (C19 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C20** (client, per master-plan execution order `… → C19 → C20 → C21 → …`) — `feat(client): add buyer reviews and profile pages`: `/dashboard/buyer/reviews` (reuse C16 CRUD furniture against S15 `/api/reviews/me`) + `/dashboard/buyer/profile` (name/phone/bio/photo via ImgBB proxy; email/role/status locked). No new secrets.
+- **C21** (client, per master-plan execution order `… → C20 → C21 → C22 → …`) — `feat(client): add seller overview with charts`: `/dashboard/seller` from S16 seller stats (status counts, sales, earnings estimate, avg rating, monthly Recharts, best sellers). **Build milestone.** No new secrets.
 
 ## Step checklist
 
@@ -68,7 +69,7 @@ Last updated: 2026-12-22 (C19 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C17 — become-seller + public seller profile
 - [x] C18 — buyer overview (depends S16)
 - [x] C19 — buyer purchases + downloads
-- [ ] C20 — buyer reviews + profile
+- [x] C20 — buyer reviews + profile
 - [ ] C21 — seller overview + charts (build milestone, depends S16)
 - [ ] C22 — seller add product (depends S8/S10)
 - [ ] C23 — seller product management
@@ -82,7 +83,13 @@ Last updated: 2026-12-22 (C19 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C19
+## Files changed at C20
+
+- `components/dashboard/buyer-reviews.tsx` + `app/dashboard/buyer/reviews/page.tsx` — own reviews from S15 `GET /api/reviews/me` (product link, stars, comment, date; admin-removed flagged with reason and locked from editing but still deletable), inline edit (shared `StarInput`/`StarsRow` now exported from `product-reviews.tsx`) + confirm-dialog delete, pagination, skeleton/error/empty states; mutations invalidate reviews + buyer-stats caches.
+- `components/dashboard/buyer-profile.tsx` + `app/dashboard/buyer/profile/page.tsx` — name/phone/bio form + photo (selected file → C6 `compressProfileImage` → S7 ImgBB proxy multipart → `PATCH /api/users/me`; remove-photo sends `image: ""` which the server clears). Email/role/status shown as locked read-only fields. Prefill once per user from the C8 DB profile; `retry()` refreshes the shell after save.
+- No new dependencies, no new env vars. (S15 `/me` CRUD and S7 whitelist/proxy were live-verified at S15/S7/C6.)
+
+History — files changed at C19:
 
 - `components/dashboard/buyer-purchases.tsx` + `app/dashboard/buyer/purchases/page.tsx` — purchases table (short order id + date, product names, total, payment/order status badges) from S13 `GET /api/orders` with pagination; **detail dialog** (fresh `GET /api/orders/:id`: line items with per-item totals, subtotal/discount/total, both statuses, placed/paid dates, gateway `transactionId`) with **per-item Download buttons for paid orders**; loading/error/empty states.
 - `lib/api.ts` — `downloadAuthenticatedFile(path, fallbackName)`: Bearer-authed fetch → blob → temporary object URL anchor download (server `Content-Disposition` filename wins; JSON error envelopes become `ApiError`). No token/public Blob URL ever reaches the browser.
@@ -240,7 +247,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C19)
+## Tests + results (C20)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; both buyer routes in the route table.
+- Live smoke (built client): `/dashboard/buyer/reviews` and `/dashboard/buyer/profile` both respond 200 (guard shells). DOM interaction not driven headlessly (known limit); underlying endpoints live-verified at S15 (36/36), S7 (29/29), C6 (14/14).
+
+History — C19 tests:
 
 - Client `npm run typecheck` — exit 0. `npm run lint` — exit 0 (two unused-import warnings found and fixed). `npm run build` — exit 0; `/dashboard/buyer/purchases` in route table. Server `npx tsc --noEmit && npm run build` — exit 0.
 - Live check (temp script, deleted after; built servers, seeded paid+pending orders/payments, cleaned up): **6/6 PASS** — order list + detail expose the paid `transactionId`, pending order reads `null`, purchases route serves (guard shell), cleanup verified. The S15 byte-stream itself was verified 36/36 at S15; the browser object-URL save is compile-verified (same known headless-DOM limit).
@@ -375,6 +387,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add buyer purchases and downloads`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (server DTO addition committed this session too); hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C20 (buyer reviews + profile) only, then STOP.
+- Exact commit message: `feat(client): add buyer reviews and profile pages`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: C21 (seller overview + charts, build milestone) only, then STOP.
