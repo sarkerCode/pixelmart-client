@@ -41,6 +41,7 @@ export interface UserSummary {
   status: UserStatus;
   phone?: string | null;
   bio?: string | null;
+  createdAt?: string;
 }
 
 /** Public seller profile summary (S7) plus home "creators" aggregation fields (S12). */
@@ -297,6 +298,28 @@ export interface SellerSale {
 export interface SellerSalesPage {
   sales: SellerSale[];
   totals: { lines: number; units: number; gross: number; commission: number; net: number };
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
+/** Admin user list row (S7 `GET /api/users`). */
+export interface AdminUsersPage {
+  users: UserSummary[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
+/** Seller application with applicant summary (S9 admin list/detail). */
+export interface AdminSellerApplication extends SellerApplication {
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+  } | null;
+}
+
+/** Admin seller-application list payload (S9). */
+export interface AdminSellerApplicationsPage {
+  applications: AdminSellerApplication[];
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
