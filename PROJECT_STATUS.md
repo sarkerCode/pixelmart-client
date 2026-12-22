@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S13** (server) — `feat(server): add orders api with server price validation` (uncommitted this session, see handoff below; `src/modules/order` in `pixelmart-server`: buyer create with DB-recomputed prices/discounts + forged-price stripping — `POST /api/orders {items:[{productId, quantity?}]}` → snapshotted items, unapproved/own rejected; own-only paginated list/detail; 22/22 live checks pass). See server `PROJECT_STATUS.md`.
 - **C13** — `feat(client): build product details page` (`/products/[id]` server-fetched, gallery, full details, seller link, rating summary, guest-aware buy actions, approved-only 404; browser-verified) — committed this session, see `git log`.
 - **C12** — `feat(client): implement explore search filter sort pagination` (`c25b197`: `/explore` grid with URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear-filters, empty/error states; browser-verified incl. reload persistence; build milestone passed).
 - **C11** — `feat(client): complete home sections and ai recommendations` (`6cb5930`: Featured Creators + latest 4 reviews from `/api/home`, AI widget backed by S17 (live Gemini verified in the browser), Why PixelMart, How It Works, Become-a-Seller CTA).
@@ -34,7 +35,7 @@ Last updated: 2026-12-22 (C13 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S13** (server, per master-plan execution order `… → C13 → S13 → C14 → …`) — `feat(server): add orders api with server price validation`: order create from cart items with prices/discounts **recomputed from the DB**, unapproved/own products rejected, item snapshots; buyer own-only list/detail. No new secrets. Do S13 only in that session.
+- **C14** (client, per master-plan execution order `… → S13 → C14 → S14 → …`) — `feat(client): add cart and checkout pages`: cart (context+localStorage, dedupe, guest allowed) + cart page + protected `/checkout` posting `{items:[{productId, quantity}]}` to S13; summary subtotal−discount=final; server revalidation errors surfaced. No new secrets (Stripe keys gate S14). Do C14 only in that session.
 
 ## Step checklist
 
@@ -262,7 +263,7 @@ History — C1 tests: typecheck/lint exit 0.
 
 - C5 gate resolved: owner set client `.env.local` `MONGODB_URI` + `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` (names verified present, values never printed/read by the agent). Auth server code reads them server-side only; `lib/auth.ts` must never be imported by client components.
 - Resolved at C7: owner added client `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (name-verified present; Google initiation live-verified). Production still needs the prod callback `https://<client-domain>/api/auth/callback/google` added in Google Console + envs set on Vercel (C30 checklist).
-- Upcoming gates (see `ENV_SETUP.md`): **S17 next ⚠️ `GEMINI_API_KEY`** in server `.env` (owner, never in chat), then S14 Stripe keys. S10 Blob token resolved at S10.
+- Upcoming gates (see `ENV_SETUP.md`): S17 `GEMINI_API_KEY` resolved at S17; **next gate: S14 ⚠️ `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET`** in server `.env` (owner, never in chat). S10 Blob token resolved at S10.
 - ⚠️ **Owner action (found at C8):** add `NEXT_PUBLIC_API_URL=http://localhost:5000` (or your server port, no trailing slash) to `pixelmart-client/.env.local`, then rebuild/restart the client — without it the C8 guards' `/api/users/me` calls resolve against the Next origin and dashboard routes show the guard error state (public pages unaffected).
 
 ## Known issues
@@ -281,6 +282,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): build product details page`
-- `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: S13 (server) only, then STOP.
+- Exact commit message (this session, server repo): `feat(server): add orders api with server price validation`
+- `Git committed: NO` — per `AGENTS.md` handoff rule (this session had no commit override). Real `.env` files were never staged (gitignored).
+- Next step: C14 (client cart + checkout) only, then STOP.
