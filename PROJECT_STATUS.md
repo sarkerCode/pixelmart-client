@@ -4,6 +4,7 @@ Last updated: 2026-12-22 (C17 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Last completed
 
+- **S16** (server) — `feat(server): add aggregation dashboard statistics` (`f49fdd0` in `pixelmart-server`: scoped buyer/seller/admin `$aggregate` endpoints with 10%/90% seller split, zero-filled monthly series; 21/21 live checks). See server `PROJECT_STATUS.md`.
 - **C17** — `feat(client): add become seller and public seller profile` (protected `/become-seller` with AuthProfile guard, status cards for pending/approved/rejected + re-apply prefill; server-rendered `/sellers/[id]` with approved-product grid — the C13 seller links now resolve; typecheck/lint/build pass, live smoke 8 pass + 2 explained harness artifacts).
 - **C16** — `feat(client): implement product review interface` (verified reviews section on `/products/[id]`: paginated list, star/comment form for eligible buyers, own-review edit + confirm-dialog delete, seller-own-product and non-buyer/guest states; server enforces paid-only/one-per-buyer at S15; typecheck/lint/build pass).
 - **S15** (server) — `feat(server): add secure downloads and reviews api` (`c26b1e2` in `pixelmart-server`: paid-gated private Blob streaming, paid-only reviews with rating recompute + admin soft-remove; 36/36 live checks). See server `PROJECT_STATUS.md`.
