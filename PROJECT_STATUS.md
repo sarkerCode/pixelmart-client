@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C27 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C28 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C28** — `feat(client): add admin products and orders management` (`/dashboard/admin/products` all-statuses moderation w/ approve/reject-reason/archive/delete; `/dashboard/admin/orders` read-only search/filter/detail backed by a new admin orders endpoint with buyer summaries and paid transaction ids; live check 16/16).
 - **C27** — `feat(client): add admin users and seller applications` (`/dashboard/admin/users` searchable table + manage dialog (role change, block/unblock, last-admin note and server message surfacing); `/dashboard/admin/seller-applications` queue with status filter, detail dialog, approve and reject-with-required-reason; typecheck/lint/build pass, routes 200).
 - **C26** — `feat(client): add admin dashboard overview` (`/dashboard/admin` from S16: users by role, products/pending, orders, verified revenue, monthly revenue + registrations Recharts, category distribution; admin navy sidebar applied per plan §3; typecheck/lint/build pass, route 200).
 - **C25** — `feat(client): add seller reviews and profile pages` (`/dashboard/seller/reviews` read-only w/ product+rating filters backed by a new seller-scoped endpoint; `/dashboard/seller/profile` reusing the generalized `ProfileSettings` with public storefront link + approved count; live check 14 pass + 1 explained artifact).
@@ -53,7 +54,7 @@ Last updated: 2026-12-22 (C27 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C28** (client, per master-plan execution order `… → C27 → C28 → C29 → …`) — `feat(client): add admin products and orders management`: Admin Products (all statuses, approve/reject+reason/archive/delete) + Orders (search OrderID/buyer email, filter status, detail; never mark-paid UI). No new secrets. (Orders has no admin list endpoint yet — likely a server companion at that step.)
+- **C29** (client, per master-plan execution order `… → C28 → C29 → S19 → …`) — `feat(client): add admin payments and review moderation`: Admin Payments (search transactionId, filter status, safe validation fields, no secrets) + Reviews moderation (list, remove+reason required). Payments may need an admin payments endpoint at that step. No new secrets.
 
 ## Step checklist
 
@@ -84,13 +85,21 @@ Last updated: 2026-12-22 (C27 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C25 — seller reviews + profile
 - [x] C26 — admin overview (depends S16)
 - [x] C27 — admin users + seller applications
-- [ ] C28 — admin products + orders
+- [x] C28 — admin products + orders
 - [ ] C29 — admin payments + review moderation
 - [ ] C30 — final polish/README/prod readiness (build milestone)
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C27
+## Files changed at C28
+
+- `components/dashboard/admin-products.tsx` + `app/dashboard/admin/products/page.tsx` — S11-backed moderation: all statuses, status filter + search, pagination; approve / reject-with-required-reason / archive / hard-delete (confirm dialog; the server also removes the Blob) with per-product reason display.
+- `components/dashboard/admin-orders.tsx` + `app/dashboard/admin/orders/page.tsx` — read-only orders table (order id/date, buyer name+email, item count, total, payment/order badges), search by order id or buyer email/name, combined status filter, detail dialog (items, totals, statuses, placed/paid timestamps, transaction id, buyer). **No mark-paid UI** (explicit note in the dialog).
+- `lib/types.ts` — `AdminProductsPage`, `AdminOrder`, `AdminOrdersPage`.
+- Server companion (same checkpoint): `order.controller.ts` `listAdminOrders` (id or buyer-email/name search, payment-vs-order status filter, paginated, buyer summaries + paid transaction ids) and `getAdminOrder`, mounted at `GET /api/orders/admin(/:id)` behind `verifyAdmin` **before** the buyer `/:id` route; README updated.
+- No new dependencies, no new env vars.
+
+History — files changed at C27:
 
 - `components/dashboard/admin-users.tsx` + `app/dashboard/admin/users/page.tsx` — S7-backed user table (search by name/email/phone, pagination), manage dialog: role select + save (`PATCH /:id/role`), block/unblock (`PATCH /:id/status`), last-active-admin note, server 400 messages surfaced inline.
 - `components/dashboard/admin-seller-applications.tsx` + `app/dashboard/admin/seller-applications/page.tsx` — S9-backed queue (status filter, pagination, applicant summary cards), detail dialog with full store description, approve (`PATCH /:id/approve`), reject flow with required reason (`PATCH /:id/reject`), already-decided state.
@@ -304,7 +313,12 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C27)
+## Tests + results (C28)
+
+- Client `npm run typecheck`/`lint`/`build` — exit 0 (both routes in the table). Server `npx tsc --noEmit && npm run build` — exit 0.
+- Live check (temp script, deleted after; staged admin + buyer with paid/pending orders, built servers): **16/16 PASS** — admin list with buyer summaries + paid transaction id; search by order id (1); search by buyer email (2); status filter; combined status+search; invalid status/page 400; detail 200 with buyer+tx / unknown 404; buyer 403; unauthenticated 401; both routes serve; cleanup verified.
+
+History — C27 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; both admin routes in the table.
 - Live smoke: built client serves `/dashboard/admin/users` and `/dashboard/admin/seller-applications` with 200 (guard shells). The endpoints these pages call were live-verified at S7 (29/29 users/admin incl. last-admin guard) and S9 (27/27 applications incl. transactional approve); DOM interaction not driven headlessly (known limit).
@@ -479,6 +493,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message: `feat(client): add admin users and seller applications`
+- Exact commit message: `feat(client): add admin products and orders management`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hashes in `git log`. Real `.env` files were never staged (gitignored).
-- Next step: C28 (admin products + orders) only, then STOP.
+- Next step: C29 (admin payments + review moderation) only, then STOP.

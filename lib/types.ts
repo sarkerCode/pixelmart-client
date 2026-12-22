@@ -301,6 +301,23 @@ export interface SellerSalesPage {
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
+/** Admin product list payload (S11, seller DTO shape). */
+export interface AdminProductsPage {
+  products: SellerProduct[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
+/** Order with the admin-only buyer summary (C28). */
+export interface AdminOrder extends Order {
+  buyer?: { id: string; name: string; email: string } | null;
+}
+
+/** Admin order list payload (C28). */
+export interface AdminOrdersPage {
+  orders: AdminOrder[];
+  pagination: { total: number; page: number; pageSize: number; totalPages: number };
+}
+
 /** Admin user list row (S7 `GET /api/users`). */
 export interface AdminUsersPage {
   users: UserSummary[];
