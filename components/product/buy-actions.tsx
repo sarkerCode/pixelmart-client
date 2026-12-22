@@ -5,55 +5,39 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/lib/auth-client";
+import { useCart, type CartAddItem } from "@/lib/cart";
 
 /**
- * Buy Now / Add to Cart. Guests are sent to login with `returnTo` back to
- * this product; the cart and checkout flows are the next checkpoints
- * (C14/C15), so signed-in actions are acknowledged, not faked.
+ * Buy Now / Add to Cart (C14). The cart is guest-allowed, so both actions
+ * work signed out: Add to Cart just adds; Buy Now adds and goes to the
+ * protected checkout (which redirects guests to login with
+ * `returnTo=/checkout`). Prices shown in the cart are snapshots —
+ * the server revalidates them at order creation (S13).
  */
-export function BuyActions({ productId, productName }: { productId: string; productName: string }) {
+export function BuyActions({ item }: { item: CartAddItem }) {
   const router = useRouter();
-  const { data: session, isPending } = useSession();
-
-  function ensureSignedIn(): boolean {
-    if (isPending) return false;
-    if (!session?.user) {
-      toast.info("Sign in to continue");
-      router.push(`/login?returnTo=${encodeURIComponent(`/products/${productId}`)}`);
-      return false;
-    }
-    return true;
-  }
+  const { addItem } = useCart();
 
   function onAddToCart() {
-    if (!ensureSignedIn()) return;
-    toast.info("Your cart arrives in the next step of the build");
+    addItem(item);
+    toast.success("Added to cart", { description: item.name });
   }
 
   function onBuyNow() {
-    if (!ensureSignedIn()) return;
-    toast.info("Checkout arrives in the next step of the build");
+    addItem(item);
+    router.push("/checkout");
   }
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
-      <Button type="button" size="lg" className="flex-1" onClick={onBuyNow} disabled={isPending}>
+      <Button type="button" size="lg" className="flex-1" onClick={onBuyNow}>
         <Zap aria-hidden />
         Buy Now
       </Button>
-      <Button
-        type="button"
-        size="lg"
-        variant="outline"
-        className="flex-1"
-        onClick={onAddToCart}
-        disabled={isPending}
-      >
+      <Button type="button" size="lg" variant="outline" className="flex-1" onClick={onAddToCart}>
         <ShoppingCart aria-hidden />
         Add to Cart
       </Button>
-      <span className="sr-only">{productName}</span>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { Shapes, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { CardAddToCart } from "@/components/product/card-add-to-cart";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -115,13 +116,23 @@ export function ProductCard({ product, categoryName }: ProductCardProps) {
         </div>
       </CardContent>
 
-      <CardFooter className="px-4 pt-0 pb-4">
+      <CardFooter className="flex gap-2 px-4 pt-0 pb-4">
         <Link
           href={`/products/${product.id}`}
-          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
         >
           View Details
         </Link>
+        <CardAddToCart
+          item={{
+            productId: product.id,
+            name: product.name,
+            image: coverImage ?? null,
+            price: product.price,
+            discountPrice: product.discountPrice,
+            fileType: product.fileType,
+          }}
+        />
       </CardFooter>
     </Card>
   );

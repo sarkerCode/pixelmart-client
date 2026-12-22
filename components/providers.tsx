@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import { useState, type ReactNode } from "react";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { CartProvider } from "@/lib/cart";
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();
@@ -37,8 +38,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        {children}
-        <ThemedToaster />
+        <CartProvider>
+          {children}
+          <ThemedToaster />
+        </CartProvider>
       </QueryClientProvider>
     </ThemeProvider>
   );

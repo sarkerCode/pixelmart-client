@@ -110,6 +110,53 @@ export interface HomeLatestReview {
   updatedAt: string;
 }
 
+/**
+ * Cart line snapshot (C14): product fields captured at add time so the
+ * cart renders offline/from localStorage. Prices here are display-only —
+ * checkout revalidates everything server-side (S13).
+ */
+export interface CartItem {
+  productId: string;
+  name: string;
+  image: string | null;
+  price: number;
+  discountPrice: number | null;
+  fileType: string;
+  quantity: number;
+}
+
+/** Product summary embedded in an S13 order item. */
+export interface OrderItemProduct {
+  id: string;
+  name: string;
+  image: string | null;
+  fileType: string;
+}
+
+/** Order item DTO (S13): price is the snapshotted effective unit price. */
+export interface OrderItem {
+  productId: string;
+  sellerId: string;
+  price: number;
+  quantity: number;
+  product: OrderItemProduct | null;
+}
+
+/** Order DTO (S13). */
+export interface Order {
+  id: string;
+  buyerId: string;
+  items: OrderItem[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];

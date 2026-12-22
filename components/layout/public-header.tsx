@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, ShoppingCart, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import {
 } from "@/components/layout/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { signOut, useSession } from "@/lib/auth-client";
+import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -43,6 +44,7 @@ export function PublicHeader() {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: session, isPending } = useSession();
+  const { count: cartCount } = useCart();
   const user = shellUserFromSession(
     session?.user as { name?: string; email?: string; role?: unknown } | undefined,
   );
@@ -128,7 +130,21 @@ export function PublicHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">{authLinks}</div>
+        <div className="hidden items-center gap-2 md:flex">
+          <Link
+            href="/cart"
+            aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
+            className="relative rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ShoppingCart className="size-5" aria-hidden />
+            {cartCount > 0 ? (
+              <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-5 font-semibold text-primary-foreground">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            ) : null}
+          </Link>
+          {authLinks}
+        </div>
 
         <Button
           type="button"
@@ -163,6 +179,14 @@ export function PublicHeader() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href="/cart"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <ShoppingCart className="size-4" aria-hidden />
+              Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+            </Link>
             <div className="mt-2 flex items-center gap-2 border-t pt-3">
               {authLinks}
             </div>

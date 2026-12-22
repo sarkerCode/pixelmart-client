@@ -1,9 +1,10 @@
 # PixelMart Client — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C14 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C14** — `feat(client): add cart and checkout pages` (guest-allowed localStorage cart with dedupe + header badge + card/detail add buttons; protected `/checkout` resolving DB profile reload-safely, buyer-only, posts to S13 with server-confirmed totals, revalidation errors surfaced inline with cart preserved; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8).
 - **S13** (server) — `feat(server): add orders api with server price validation` (uncommitted this session, see handoff below; `src/modules/order` in `pixelmart-server`: buyer create with DB-recomputed prices/discounts + forged-price stripping — `POST /api/orders {items:[{productId, quantity?}]}` → snapshotted items, unapproved/own rejected; own-only paginated list/detail; 22/22 live checks pass). See server `PROJECT_STATUS.md`.
 - **C13** — `feat(client): build product details page` (`/products/[id]` server-fetched, gallery, full details, seller link, rating summary, guest-aware buy actions, approved-only 404; browser-verified) — committed this session, see `git log`.
 - **C12** — `feat(client): implement explore search filter sort pagination` (`c25b197`: `/explore` grid with URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear-filters, empty/error states; browser-verified incl. reload persistence; build milestone passed).
@@ -35,7 +36,7 @@ Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C14** (client, per master-plan execution order `… → S13 → C14 → S14 → …`) — `feat(client): add cart and checkout pages`: cart (context+localStorage, dedupe, guest allowed) + cart page + protected `/checkout` posting `{items:[{productId, quantity}]}` to S13; summary subtotal−discount=final; server revalidation errors surfaced. No new secrets (Stripe keys gate S14). Do C14 only in that session.
+- **S14** (server, per master-plan execution order `… → C14 → S14 → C15 → …`) — `feat(server): integrate stripe checkout and webhook`: Checkout Session from validated order, `POST /api/payments/webhook` raw-body signature verify, idempotent on paid (payment record + order paid + `totalSales` increment). ⚠️ **GATED: owner must set server `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally first** (master plan §7) — stop and ask; never paste secrets in chat. Test card `4242 4242 4242 4242`.
 
 ## Step checklist
 
@@ -52,7 +53,7 @@ Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] C11 — home rest + AI widget (depends S17)
 - [x] C12 — explore (build milestone)
 - [x] C13 — product details
-- [ ] C14 — cart + checkout
+- [x] C14 — cart + checkout
 - [ ] C15 — Stripe flow + result pages (depends S14)
 - [ ] C16 — review interface
 - [ ] C17 — become-seller + public seller profile
@@ -72,7 +73,20 @@ Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C13
+## Files changed at C14
+
+- `lib/cart.tsx` (client) — cart store: module-level external store + React context (`CartProvider`/`useCart`), backed by localStorage (`pixelmart-cart-v1`, sanitized on read); `useSyncExternalStore` hydration-safe (server snapshot empty, `hydrated` flag) so no SSR mismatch; add dedupes by productId (quantity capped 99), `setQuantity` (0 removes), `removeItem`, `clearCart`; `cartTotals` in integer cents + `effectiveCartPrice` + `formatMoney` helpers. Guest-allowed.
+- `components/providers.tsx` — wraps the app in `CartProvider`.
+- `components/cart/cart-page.tsx` + `app/(public)/cart/page.tsx` — cart lines (thumbnail/name-link/unit price/qty stepper/remove/line total), summary card (subtotal − discount = total, "prices revalidated at checkout" note), clear-cart, skeleton while hydrating, guest-friendly empty state.
+- `components/cart/checkout-page.tsx` + `app/(public)/checkout/page.tsx` — protected checkout wrapped in `AuthProfileProvider` (C8 pattern): pending → skeleton (never a login flash on reload), resolved guest → single-flight redirect `/login?returnTo=/checkout`, blocked → blocked card, profile error → retry, non-buyer → buyer-only notice; buyer sees items + summary, **Place order** posts `{items:[{productId,quantity}]}` to S13 `POST /api/orders`; success shows the server-confirmed order (id, subtotal/discount/total, payment status — payment itself is C15/S14) and clears the cart; server revalidation `ApiError` messages surface in an inline alert + toast with the cart preserved.
+- `components/product/buy-actions.tsx` — rewritten for C14: takes a cart snapshot item; Add to Cart works for guests (toast confirm), Buy Now adds and routes to `/checkout` (guest-safe via the checkout guard's returnTo). The C13 guest→login-on-product gate is superseded by guest-allowed cart.
+- `components/product/card-add-to-cart.tsx` (new) + `components/product/product-card.tsx` — compact add-to-cart icon button beside View Details on every card.
+- `components/layout/public-header.tsx` — cart icon link with count badge (desktop + mobile menu entry).
+- `app/(public)/products/[id]/page.tsx` — passes the cart snapshot to `BuyActions`.
+- `lib/types.ts` — `CartItem`, `OrderItemProduct`, `OrderItem`, `Order` (S13 DTO mirror).
+- No new dependencies, no new env vars.
+
+History — files changed at C13:
 
 - `app/(public)/products/[id]/page.tsx` (server) — fetches the S12 approved-only public detail with `cache: "no-store"`; 404 → `notFound()` (real 404 page), API unreachable → error card with Explore link; `generateMetadata` (product name/description). Renders breadcrumb, gallery, badges (fileType, rating or No-reviews, sold), name, short description, price/discount + % off, buy actions, seller card (avatar/initials → `/sellers/:id` + verified icon), meta grid (file type, formatted file size, updated date, rating), full description + tag badges, and a reviews summary card (avg + stars + count, "verified reviews" note, review button disabled until C16/S15).
 - `components/product/product-gallery.tsx` (client) — main `aspect-[4/3]` image + thumbnail tablist (state only, no motion lib), placeholder when no previews.
@@ -181,7 +195,14 @@ History — files changed at C1:
 - Server mirrors (docs-only, no server code): `pixelmart-server/AGENTS.md`, `PROJECT_STATUS.md`, `.env.example` (names only), `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`.
 - Root workspace (not a repo): `AGENTS.md`, `ARCHITECTURE.md`, `DEVELOPMENT_ROADMAP.md`, `ENV_SETUP.md`, `PROJECT_STATUS.md`, `README.md` → 2-line pointers to the canonical in-repo docs.
 
-## Tests + results (C13)
+## Tests + results (C14)
+
+- `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0 (extra check beyond the C14 gate); route table includes static `/cart` and `/checkout`.
+- Cart store test (temp script outside repo, deleted after; real `lib/cart.tsx` store driven via captured provider actions against a localStorage stub): **8/8 PASS** — dedupe merge (A qty 2 + B qty 1), 99-cap, `setQuantity` update + 0=remove, remove/clear persistence, totals 170/40/130 count 3, effective-price rules (valid discount wins; ≥price/negative ignored), money format.
+- Route smoke (temp script, deleted after; built client + built API): **8/8 PASS** — health 200; `/`, `/cart`, `/checkout`, `/explore` all 200; header cart link present in SSR; cart/checkout SSR render hydration-safe skeletons (`aria-busy`).
+- Known limit: DOM interaction (add-to-cart click → checkout → place order in a real browser session) was **not** driven headlessly this session; the S13 endpoint the checkout posts to was live-verified at S13 (22/22 incl. forged-price recompute), and the cart store + routes are covered above. Browser pass recommended at C15 when Stripe redirect lands.
+
+History — C13 tests:
 
 - `npm run typecheck` — exit 0. `npm run lint` — exit 0. `npm run build` — exit 0; `/products/[id]` dynamic (ƒ).
 - Browser-verified (in-app browser, built client + API, DB-seeded approved + pending product then deleted): approved page renders name, browser title `<name> | PixelMart`, short + full (multiline) description, `$60.00`/$80.00 discount pair, seller name + `/sellers/` link, `4.5` rating, file size `2.5 MB`, tags, Updated entry, Buy Now/Add to Cart, Description section (`zip` is displayed uppercase via CSS; the DOM text is lowercase, so a literal-"ZIP" assertion is a harness detail, not a UI bug). Pending product id → **Page not found (404)**. Guest Buy Now → `/login?returnTo=%2Fproducts%2F<id>` (verified). Seed cleaned up; servers stopped.
@@ -282,6 +303,6 @@ History — C1 tests: typecheck/lint exit 0.
 
 ## Handoff
 
-- Exact commit message (this session, server repo): `feat(server): add orders api with server price validation`
-- `Git committed: NO` — per `AGENTS.md` handoff rule (this session had no commit override). Real `.env` files were never staged (gitignored).
-- Next step: C14 (client cart + checkout) only, then STOP.
+- Exact commit message: `feat(client): add cart and checkout pages`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff (S13 committed this session too: server `e96b992`, client docs `1c389f1`); hashes in `git log`. Real `.env` files were never staged (gitignored).
+- Next step: S14 (server Stripe) — **gated on owner setting `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in server `.env`**; ask owner, then STOP.

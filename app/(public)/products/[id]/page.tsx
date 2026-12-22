@@ -166,7 +166,16 @@ export default async function ProductDetailsPage({
           </div>
 
           <div className="mt-6">
-            <BuyActions productId={product.id} productName={product.name} />
+            <BuyActions
+              item={{
+                productId: product.id,
+                name: product.name,
+                image: product.images[0] ?? null,
+                price: product.price,
+                discountPrice: product.discountPrice,
+                fileType: product.fileType,
+              }}
+            />
           </div>
 
           {product.seller ? (
