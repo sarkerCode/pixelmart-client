@@ -300,6 +300,24 @@ export interface SellerSalesPage {
   pagination: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
+/** Admin dashboard stats (S16). */
+export interface AdminStats {
+  usersByRole: { buyer: number; seller: number; admin: number; total: number };
+  totalProducts: number;
+  pendingProducts: number;
+  productsByStatus: Record<string, number>;
+  totalOrders: number;
+  verifiedRevenue: number;
+  monthlyRevenue: { month: string; label: string; revenue: number }[];
+  monthlyRegistrations: { month: string; label: string; count: number }[];
+  categoryDistribution: {
+    categoryId: string;
+    name: string;
+    isActive: boolean;
+    productCount: number;
+  }[];
+}
+
 /** `GET /api/home` payload (S12). */
 export interface HomeFeeds {
   featured: PublicProduct[];

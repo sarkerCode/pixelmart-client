@@ -133,9 +133,18 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
+  // Admin console gets the locked navy sidebar treatment (plan §3); other
+  // roles keep the standard token sidebar.
+  const isAdmin = user?.role === "admin";
+
   const sidebarContent = (
     <>
-      <div className="flex h-16 items-center justify-between border-b px-4">
+      <div
+        className={cn(
+          "flex h-16 items-center justify-between border-b px-4",
+          isAdmin && "border-white/10",
+        )}
+      >
         <Logo />
         <Button
           type="button"
@@ -152,7 +161,12 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
       <nav aria-label="Dashboard" className="flex-1 space-y-6 overflow-y-auto p-3">
         {visibleGroups.map((group) => (
           <div key={group.heading}>
-            <h2 className="px-3 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <h2
+              className={cn(
+                "px-3 pb-2 text-xs font-semibold tracking-wide uppercase",
+                isAdmin ? "text-white/50" : "text-muted-foreground",
+              )}
+            >
               {group.heading}
             </h2>
             <ul className="space-y-1">
@@ -166,6 +180,10 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
                       "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
                       isActive(item.href) &&
                         "bg-sidebar-accent text-sidebar-accent-foreground",
+                      isAdmin && "text-white/70 hover:bg-white/10 hover:text-white",
+                      isAdmin &&
+                        isActive(item.href) &&
+                        "bg-white/15 text-white",
                     )}
                   >
                     <item.icon className="size-4 shrink-0" aria-hidden />
@@ -178,7 +196,7 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
         ))}
       </nav>
 
-      <div className="border-t p-3">
+      <div className={cn("border-t p-3", isAdmin && "border-white/10")}>
         {user ? (
           <div className="flex items-center gap-3 px-2 py-1">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
@@ -188,7 +206,12 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
               <span className="block truncate text-sm font-medium">
                 {user.name ?? user.email ?? "Account"}
               </span>
-              <span className="block text-xs text-muted-foreground capitalize">
+              <span
+                className={cn(
+                  "block text-xs capitalize",
+                  isAdmin ? "text-white/60" : "text-muted-foreground",
+                )}
+              >
                 {user.role}
               </span>
             </span>
@@ -219,7 +242,12 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
 
   return (
     <div className="min-h-svh bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r bg-sidebar text-sidebar-foreground lg:flex">
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r bg-sidebar text-sidebar-foreground lg:flex",
+          isAdmin && "bg-navy text-white",
+        )}
+      >
         {sidebarContent}
       </aside>
 
@@ -231,7 +259,12 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
             className="absolute inset-0 bg-navy/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-sidebar text-sidebar-foreground shadow-xl">
+          <aside
+            className={cn(
+              "absolute inset-y-0 left-0 flex w-[264px] flex-col bg-sidebar text-sidebar-foreground shadow-xl",
+              isAdmin && "bg-navy text-white",
+            )}
+          >
             {sidebarContent}
           </aside>
         </div>
