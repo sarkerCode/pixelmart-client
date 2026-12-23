@@ -81,8 +81,8 @@ export function LoginForm({
     | { kind: "error" };
 
   const resolveDestination = useCallback(async (): Promise<Destination> => {
-    // Bare "/dashboard" has no index page yet: fall through to the role
-    // dashboard instead of landing on its 404.
+    // Bare "/dashboard" has a B3 index page that redirects by role;
+    // fall through directly to the role dashboard to save that hop.
     if (returnTo && returnTo !== "/dashboard") return { kind: "returnTo", path: returnTo };
     try {
       // Current DB role from the server (never the JWT snapshot) decides
