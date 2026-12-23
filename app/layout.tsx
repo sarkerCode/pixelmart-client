@@ -3,6 +3,7 @@ import { Geist_Mono, Inter } from "next/font/google"
 
 import "./globals.css"
 import { Providers } from "@/components/providers"
+import { getSiteBaseUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 // Inter = primary sans (D4, variable font; headings use 650–750 weights via utilities).
@@ -15,11 +16,7 @@ const fontMono = Geist_Mono({
 })
 
 function metadataBaseUrl(): URL {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
-  } catch {
-    return new URL("http://localhost:3000")
-  }
+  return new URL(getSiteBaseUrl())
 }
 
 export const metadata: Metadata = {
