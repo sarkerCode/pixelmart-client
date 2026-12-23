@@ -288,7 +288,7 @@ function CheckoutContent() {
                     {item.name}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {formatMoney(effectiveCartPrice(item))} Ã— {item.quantity}
+                    {formatMoney(effectiveCartPrice(item))} × {item.quantity}
                   </p>
                 </div>
                 <p className="font-semibold tabular-nums">
