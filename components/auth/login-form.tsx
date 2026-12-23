@@ -43,6 +43,11 @@ function sanitizeReturnTo(raw: string | string[] | null | undefined): string | n
   } catch {
     return null;
   }
+  // Browsers strip control characters while parsing URLs, so "/\t/evil.com"
+  // would resolve to protocol-relative "//evil.com": reject them outright.
+  if (/[\u0000-\u001f\u007f]/.test(value)) {
+    return null;
+  }
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return null;
   }
