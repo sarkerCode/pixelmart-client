@@ -9,8 +9,8 @@ shadcn/ui-style components on Base UI; authentication is Better Auth with a
 MongoDB adapter and a JWT plugin, and data comes from the companion Express
 API in `pixelmart-server`.
 
-- **Live site:** _pending deployment_ (`https://<pixelmart-client>.vercel.app`)
-- **API:** _pending deployment_ (`https://<pixelmart-server>.vercel.app`)
+- **Live site:** https://pixelmart-client-pro.vercel.app
+- **API:** https://pixelmart-server-pro.vercel.app
 - **Server repo:** `pixelmart-server` (Express 5 + TypeScript + MongoDB Atlas)
 
 ## Features
