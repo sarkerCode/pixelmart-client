@@ -43,6 +43,8 @@ export function SellerEarnings() {
         <h1 className="text-2xl font-bold tracking-tight">Earnings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Your 90% share of every paid sale, after the flat 10% PixelMart commission.
+          Figures are estimates — payouts are settled manually outside PixelMart (no
+          automated withdrawals yet).
         </p>
       </div>
 
@@ -92,7 +94,7 @@ export function SellerEarnings() {
                   <CircleDollarSign className="size-5" aria-hidden />
                 </span>
                 <div>
-                  <p className="text-sm text-muted-foreground">Net earnings (90%)</p>
+                  <p className="text-sm text-muted-foreground">Net earnings (90%, estimated)</p>
                   <p className="text-2xl font-bold text-success tabular-nums">
                     {formatMoney(stats.netEarnings)}
                   </p>
@@ -120,29 +122,33 @@ export function SellerEarnings() {
                       <TableHead className="text-right">Units</TableHead>
                       <TableHead className="text-right">Gross</TableHead>
                       <TableHead className="text-right">Commission</TableHead>
-                      <TableHead className="text-right">Net earnings</TableHead>
+                      <TableHead className="text-right">Net earnings (est.)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {[...stats.monthlySales].reverse().map((month) => (
-                      <TableRow key={month.month}>
-                        <TableCell className="font-medium">{month.label}</TableCell>
-                        <TableCell className="text-right tabular-nums">{month.units}</TableCell>
-                        <TableCell className="text-right tabular-nums">{formatMoney(month.gross)}</TableCell>
-                        <TableCell className="text-right text-muted-foreground tabular-nums">
-                          −{formatMoney(round2(month.gross * 0.1))}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
-                          {formatMoney(round2(month.gross * 0.9))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {[...stats.monthlySales].reverse().map((month) => {
+                      const commission = round2(month.gross * 0.1);
+                      return (
+                        <TableRow key={month.month}>
+                          <TableCell className="font-medium">{month.label}</TableCell>
+                          <TableCell className="text-right tabular-nums">{month.units}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatMoney(month.gross)}</TableCell>
+                          <TableCell className="text-right text-muted-foreground tabular-nums">
+                            −{formatMoney(commission)}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold tabular-nums">
+                            {formatMoney(round2(month.gross - commission))}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
               <p className="px-5 py-3 text-xs text-muted-foreground">
                 The last 6 months from paid orders (empty months show $0.00). Net per month is
-                90% of that month&apos;s gross after the 10% commission.
+                that month&apos;s gross minus the 10% commission. All figures are estimates
+                pending manual payout settlement.
               </p>
             </CardContent>
           </Card>

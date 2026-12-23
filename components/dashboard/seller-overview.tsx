@@ -151,7 +151,7 @@ export function SellerOverview() {
             />
             <StatCard
               icon={<CircleDollarSign className="size-5" aria-hidden />}
-              label="Net earnings (90%)"
+              label="Net earnings (90%, estimated)"
               value={formatMoney(stats.netEarnings)}
               subtext={`${formatMoney(stats.grossEarnings)} gross · ${formatMoney(stats.commission)} commission (10%)`}
             />
@@ -228,7 +228,8 @@ export function SellerOverview() {
               <p className="mt-3 text-xs text-muted-foreground">
                 Units (bars, left axis) and gross earnings (line, right axis) from paid orders,
                 bucketed by payment date. Net earnings are 90% of gross after the 10% platform
-                commission.
+                commission. Figures are estimates — payouts are settled manually outside
+                PixelMart.
               </p>
             </CardContent>
           </Card>

@@ -46,6 +46,7 @@ export function SellerSales() {
         <h1 className="text-2xl font-bold tracking-tight">Sales</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Every paid order line of your products. PixelMart keeps 10% commission; you earn 90%.
+          Figures are estimates — payouts are settled manually outside PixelMart.
         </p>
       </div>
 
@@ -65,7 +66,7 @@ export function SellerSales() {
           </Card>
           <Card>
             <CardContent className="px-5 py-4">
-              <p className="text-sm text-muted-foreground">Net earnings (90%)</p>
+              <p className="text-sm text-muted-foreground">Net earnings (90%, estimated)</p>
               <p className="text-2xl font-bold tabular-nums text-success">{formatMoney(data.totals.net)}</p>
             </CardContent>
           </Card>
