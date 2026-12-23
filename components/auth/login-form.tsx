@@ -72,6 +72,7 @@ export function LoginForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [verifyFailed, setVerifyFailed] = useState(false);
   const redirectAttemptedRef = useRef(false);
 
   type Destination =
@@ -116,6 +117,7 @@ export function LoginForm({
       } else {
         const message = "Could not verify your session. Please try again.";
         setFormError(message);
+        setVerifyFailed(true);
         toast.error(message);
       }
     },
@@ -201,13 +203,53 @@ export function LoginForm({
     // On success the browser redirects to Google; loading state persists.
   }
 
-  if (isPending || session?.user) {
+  if (isPending || (session?.user && !verifyFailed)) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-20">
         <Loader2 className="size-8 animate-spin text-primary" aria-hidden />
         <p className="mt-4 text-sm text-muted-foreground">
           Checking your session...
         </p>
+      </div>
+    );
+  }
+
+  // A signed-in session whose dashboard/returnTo resolution failed (API
+  // unreachable, token rejected, ...): never leave the user on an endless
+  // spinner with only a transient toast.
+  if (verifyFailed && session?.user) {
+    return (
+      <div className="mx-auto flex w-full max-w-md flex-col px-4 py-12">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Could not verify your session</CardTitle>
+            <CardDescription>
+              We could not confirm your access right now. Please try again in a
+              moment.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              onClick={() => {
+                setVerifyFailed(false);
+                void redirectAfterAuth();
+              }}
+            >
+              Try again
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                await signOut().catch(() => undefined);
+                setVerifyFailed(false);
+              }}
+            >
+              Sign out
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
