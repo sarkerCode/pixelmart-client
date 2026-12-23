@@ -17,11 +17,17 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Product preview images are hosted on ImgBB (S7 proxy, C22 uploads).
+    // Product preview images are hosted on ImgBB (S7 proxy, C22 uploads);
+    // Google OAuth avatars (Better Auth stores user.picture) come from
+    // lh3.googleusercontent.com and are rendered via next/image too.
     remotePatterns: [
       {
         protocol: "https",
         hostname: "i.ibb.co",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
       },
     ],
   },
