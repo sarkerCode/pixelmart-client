@@ -66,7 +66,6 @@ Names only (see `ENV_SETUP.md`); values are set locally and on Vercel:
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | server-only | Google sign-in |
 | `NEXT_PUBLIC_API_URL` | public | Express API origin, no trailing slash |
 | `NEXT_PUBLIC_APP_URL` | public | This app's origin |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | public | Reserved for Stripe.js (hosted Checkout needs none) |
 
 ## Deploying to Vercel (checklist)
 

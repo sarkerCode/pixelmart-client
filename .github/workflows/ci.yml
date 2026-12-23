@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # Dummy build-only env: Better Auth's module init reads these at
+      # build time, but no DB/network call happens during `next build`.
+      # These are fake CI values, not secrets.
+      - run: npm run build
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/pixelmart_ci
+          BETTER_AUTH_SECRET: ci-build-only-secret-not-real
+          BETTER_AUTH_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:5000
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      # Playwright e2e (npm run test:e2e) runs locally for now; adding
+      # browser installs to CI is a deliberate future step (B7 scope).
