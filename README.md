@@ -29,9 +29,22 @@ API in `pixelmart-server`.
 - Seller dashboard (overview with charts, add/edit products with direct
   private-Blob file upload, sales, earnings, reviews, profile).
 - Admin console with a navy sidebar (overview, users, seller applications,
-  product moderation, orders, payments, review moderation).
+  categories, product moderation, orders, payments, review moderation).
 - Light/dark theme with the locked brand token set, responsive layouts,
   loading/error/empty states throughout.
+
+## Scope & limitations
+
+Deliberate scope decisions (betterment guide B8/B10) — not bugs:
+
+- **No refunds or order cancellation.** Digital sales are final once paid;
+  there is no buyer cancel/refund flow (the `cancelled` order status exists
+  in the data model but is unreachable). Payment problems go through support.
+- **Seller earnings are estimates.** Dashboards report the 90% net share of
+  paid orders; there is no automated payout/withdrawal rail — settlements
+  are handled outside the platform.
+- **No password reset or email verification** (excluded by the original
+  brief); account recovery is manual via support.
 
 ## Tech stack
 
