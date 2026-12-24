@@ -270,6 +270,8 @@ export interface SellerProduct {
   images: string[];
   status: ProductStatus;
   sellerId: string;
+  /** Admin-only enrichment (seller name/email); absent on seller DTOs. */
+  seller?: { id: string; name: string; email: string } | null;
   categoryId: string;
   price: number;
   discountPrice: number | null;

@@ -283,7 +283,7 @@ export function AdminProducts() {
                             href={`/sellers/${product.sellerId}`}
                             className="font-medium text-foreground hover:text-primary"
                           >
-                            {product.sellerId.slice(-6)}
+                            {product.seller?.name ?? product.sellerId.slice(-6)}
                           </Link>
                         </p>
                         <p className="text-xs text-muted-foreground">
