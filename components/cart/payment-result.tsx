@@ -20,7 +20,7 @@ import { useSession } from "@/lib/auth-client";
 import { formatMoney } from "@/lib/cart";
 import type { ApiSuccess, CheckoutSession, Order } from "@/lib/types";
 
-export type PaymentResultKind = "success" | "cancelled";
+export type PaymentResultKind = "success" | "cancelled" | "failed";
 
 /**
  * Stripe result page (C15). The redirect back from Stripe proves nothing —
@@ -230,12 +230,14 @@ export function PaymentResult({
     );
   }
 
-  // Cancelled (or failed) with server state still unpaid.
+  // Cancelled/failed with server state still unpaid.
   return shell(
     <>
       <XCircle className="size-12 text-destructive" aria-hidden />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">
-        {order.paymentStatus === "failed" ? "Payment failed" : "Payment cancelled"}
+        {kind === "failed" || order.paymentStatus === "failed"
+          ? "Payment failed"
+          : "Payment cancelled"}
       </h1>
       <p className="mt-2 max-w-md text-muted-foreground">
         No charge was completed for order{" "}
