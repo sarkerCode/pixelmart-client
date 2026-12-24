@@ -164,6 +164,52 @@ export function BuyerOverview() {
               )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Recent downloads</CardTitle>
+              <Link
+                href="/dashboard/buyer/purchases"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                Manage downloads
+              </Link>
+            </CardHeader>
+            <CardContent className="px-0 py-0">
+              {stats.recentDownloads.length === 0 ? (
+                <div className="px-6 py-10 text-center">
+                  <Download className="mx-auto size-10 text-muted-foreground" aria-hidden />
+                  <p className="mt-3 font-medium">No downloads yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Paid products appear here and stay downloadable from your purchases.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y">
+                  {stats.recentDownloads.map((download) => (
+                    <li
+                      key={`${download.orderId}-${download.productId}`}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-1 font-medium">
+                          {download.productName ?? "Digital product"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {dateFormatter.format(new Date(download.purchasedAt))}
+                        </p>
+                      </div>
+                      {download.fileType ? (
+                        <Badge variant="outline" className="uppercase">
+                          {download.fileType}
+                        </Badge>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
         </>
       ) : null}
     </div>

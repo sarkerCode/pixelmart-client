@@ -218,6 +218,15 @@ export interface SellerApplication {
   updatedAt: string;
 }
 
+/** One recently purchased (downloadable) item on the buyer overview. */
+export interface RecentDownload {
+  orderId: string;
+  productId: string;
+  productName: string | null;
+  fileType: string | null;
+  purchasedAt: string;
+}
+
 /** Buyer dashboard stats (S16). */
 export interface BuyerStats {
   purchases: number;
@@ -225,6 +234,7 @@ export interface BuyerStats {
   downloadableCount: number;
   reviewCount: number;
   recentPurchases: Order[];
+  recentDownloads: RecentDownload[];
 }
 
 /** Seller dashboard stats (S16). */
