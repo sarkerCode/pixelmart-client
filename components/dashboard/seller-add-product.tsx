@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { usePreviewImages } from "@/components/dashboard/use-preview-images";
 import { apiGet, apiPost, ApiError } from "@/lib/api";
+import { compressProfileImage } from "@/lib/image-compression";
 import {
   fileExtension,
   formatBytes,
@@ -31,7 +32,7 @@ import {
 import type { ApiSuccess, CategorySummary } from "@/lib/types";
 
 type FieldErrors = ProductFieldErrors &
-  Partial<Record<"productFile" | "previews", string>>;
+  Partial<Record<"productFile" | "previews" | "thumbnail", string>>;
 
 /**
  * Seller add-product form (C22): product fields + preview images (ImgBB
@@ -47,6 +48,7 @@ export function SellerAddProduct() {
   const { profile } = useAuthProfile();
   const productFileRef = useRef<HTMLInputElement>(null);
   const previewsRef = useRef<HTMLInputElement>(null);
+  const thumbnailRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState("");
   const [shortDescription, setShortDescription] = useState("");
@@ -58,6 +60,8 @@ export function SellerAddProduct() {
   const [fileType, setFileType] = useState("");
 
   const [productFile, setProductFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
   const previews = usePreviewImages();
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -87,6 +91,19 @@ export function SellerAddProduct() {
     if (ext) setFileType((current) => (current.trim() ? current : ext));
   }
 
+  async function onThumbnailSelected(file: File | undefined) {
+    if (!file) return;
+    try {
+      const compressed = await compressProfileImage(file);
+      if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl);
+      setThumbnailFile(compressed);
+      setThumbnailUrl(URL.createObjectURL(compressed));
+      setFieldErrors((prev) => ({ ...prev, thumbnail: undefined }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not use that image.");
+    }
+  }
+
   async function onPreviewsSelected(files: FileList | null) {
     const result = await previews.addFiles(files);
     if (result.ok) {
@@ -108,6 +125,7 @@ export function SellerAddProduct() {
       fileType,
     });
     if (!productFile && !uploadedPathname) errors.productFile = "Choose the product file to upload.";
+    if (!thumbnailFile) errors.thumbnail = "Choose a thumbnail (cover) image."
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -123,11 +141,19 @@ export function SellerAddProduct() {
     setFormError(null);
 
     try {
-      // 1) Preview images via the ImgBB proxy (compressed client-side).
+      // 1) Thumbnail (cover, stored first) + preview images via the ImgBB
+      //    proxy (compressed client-side); combined count stays capped.
       let imageUrls: string[] = [];
+      if (thumbnailFile) {
+        setStage("Uploading thumbnail…");
+        imageUrls = await uploadPreviewImages([thumbnailFile]);
+      }
       if (previews.files.length > 0) {
         setStage("Uploading preview images…");
-        imageUrls = await uploadPreviewImages(previews.files);
+        const previewUrls = await uploadPreviewImages(
+          previews.files.slice(0, MAX_PREVIEW_IMAGES - imageUrls.length),
+        );
+        imageUrls = [...imageUrls, ...previewUrls];
       }
 
       // 2) Product file direct to private Blob (skipped on retry after a
@@ -394,6 +420,63 @@ export function SellerAddProduct() {
               </div>
               {fieldErrors.productFile ? (
                 <p className="text-sm text-destructive">{fieldErrors.productFile}</p>
+              ) : null}
+            </div>
+
+            {/* Thumbnail (cover image) */}
+            <div className="space-y-2">
+              <Label>Thumbnail image (cover, required)</Label>
+              <input
+                ref={thumbnailRef}
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                className="sr-only"
+                aria-label="Thumbnail image"
+                disabled={busy}
+                onChange={(e) => {
+                  void onThumbnailSelected(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed px-4 py-4">
+                {thumbnailUrl ? (
+                  <span className="relative block size-24 overflow-hidden rounded-xl border">
+                    <Image src={thumbnailUrl} alt="Product thumbnail" fill sizes="96px" className="object-cover" />
+                  </span>
+                ) : (
+                  <ImagePlus className="size-8 text-muted-foreground" aria-hidden />
+                )}
+                <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                  The cover shown in listings and search results. Large images are compressed automatically.
+                </p>
+                {thumbnailFile ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                      if (thumbnailUrl) URL.revokeObjectURL(thumbnailUrl);
+                      setThumbnailFile(null);
+                      setThumbnailUrl(null);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => thumbnailRef.current?.click()}
+                  >
+                    Choose thumbnail
+                  </Button>
+                )}
+              </div>
+              {fieldErrors.thumbnail ? (
+                <p className="text-sm text-destructive">{fieldErrors.thumbnail}</p>
               ) : null}
             </div>
 
