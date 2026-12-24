@@ -201,6 +201,7 @@ export function AdminUsers() {
                       <TableHead>User</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Registration Date</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -223,6 +224,11 @@ export function AdminUsers() {
                           <Badge variant={user.status === "active" ? "default" : "destructive"}>
                             {user.status}
                           </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {user.createdAt
+                            ? dateFormatter.format(new Date(user.createdAt))
+                            : "—"}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button type="button" variant="outline" size="sm" onClick={() => openManage(user)}>
