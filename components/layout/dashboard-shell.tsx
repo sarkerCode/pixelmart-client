@@ -29,6 +29,7 @@ import { Logo } from "@/components/layout/logo";
 import type { ShellUser } from "@/components/layout/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 interface NavItem {
   label: string;
@@ -112,6 +113,26 @@ function initialsFor(user: ShellUser): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+}
+
+/** Profile photo when set (ImgBB/Google hosts are allowlisted), else initials. */
+function ShellAvatar({ user }: { user: ShellUser }) {
+  if (user.image) {
+    return (
+      <Image
+        src={user.image}
+        alt={user.name ?? user.email ?? "Profile"}
+        width={36}
+        height={36}
+        className="size-9 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+      {initialsFor(user) || "P"}
+    </span>
+  );
 }
 
 interface DashboardShellProps {
@@ -201,9 +222,7 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
       <div className={cn("border-t p-3", isAdmin && "border-white/10")}>
         {user ? (
           <div className="flex items-center gap-3 px-2 py-1">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-              {initialsFor(user) || "P"}
-            </span>
+            <ShellAvatar user={user} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">
                 {user.name ?? user.email ?? "Account"}
@@ -299,9 +318,7 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
                 <span className="hidden text-sm font-medium sm:inline">
                   {user.name ?? user.email}
                 </span>
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  {initialsFor(user) || "P"}
-                </span>
+                <ShellAvatar user={user} />
                 {onLogout ? (
                   <Button
                     type="button"
