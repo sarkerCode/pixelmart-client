@@ -6,6 +6,7 @@ import {
   FileArchive,
   Star,
   Store,
+  Tag,
   TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
@@ -23,7 +24,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ApiSuccess, PublicProduct } from "@/lib/types";
+import type { ApiSuccess, CategorySummary, PublicProduct } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
@@ -49,6 +50,21 @@ async function fetchProduct(id: string): Promise<ProductResult> {
 }
 
 const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** Category display name for the details meta list (null when unavailable). */
+async function fetchCategoryName(categoryId: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/categories`, {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as ApiSuccess<CategorySummary[]>;
+    return body?.data?.find((c) => c.id === categoryId)?.name ?? null;
+  } catch {
+    return null;
+  }
+}
 const dateFormatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
 function formatBytes(bytes: number): string {
@@ -104,6 +120,7 @@ export default async function ProductDetailsPage({
   }
 
   const product = result.product;
+  const categoryName = await fetchCategoryName(product.categoryId);
   const hasDiscount =
     product.discountPrice !== null &&
     product.discountPrice >= 0 &&
@@ -211,6 +228,15 @@ export default async function ProductDetailsPage({
           ) : null}
 
           <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border bg-card p-4 text-sm">
+            {categoryName ? (
+              <div className="flex items-center gap-2">
+                <Tag className="size-4 text-primary" aria-hidden />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Category</dt>
+                  <dd className="font-medium">{categoryName}</dd>
+                </div>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <FileArchive className="size-4 text-primary" aria-hidden />
               <div>
