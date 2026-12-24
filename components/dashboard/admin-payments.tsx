@@ -162,6 +162,7 @@ export function AdminPayments() {
                     <TableRow>
                       <TableHead>Transaction</TableHead>
                       <TableHead>Order</TableHead>
+                      <TableHead>Buyer</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Validated</TableHead>
@@ -186,6 +187,14 @@ export function AdminPayments() {
                               {payment.order.paymentStatus} · {formatMoney(payment.order.total)}
                             </span>
                           ) : null}
+                        </TableCell>
+                        <TableCell className="max-w-52">
+                          <span className="block truncate font-medium">
+                            {payment.order?.buyer?.name ?? "Unknown buyer"}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {payment.order?.buyer?.email ?? payment.order?.buyerId ?? "—"}
+                          </span>
                         </TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
                           {formatMoney(payment.amount)}

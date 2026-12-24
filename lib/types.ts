@@ -326,6 +326,7 @@ export interface AdminPayment {
   order: {
     id: string;
     buyerId: string;
+    buyer?: { id: string; name: string; email: string } | null;
     total: number;
     paymentStatus: PaymentStatus;
     orderStatus: OrderStatus;
