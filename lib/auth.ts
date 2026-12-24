@@ -10,10 +10,10 @@ import { MongoClient, type Db } from "mongodb";
  * (owner-provided locally; names in `.env.example`).
  *
  * The Mongo client is cached on globalThis for serverless reuse. The
- * database name is taken from the connection string path (same URI the
- * Express server's Mongoose models use, S3/S5); when the URI has no db
- * name it falls back to "test", Mongoose's own default, so the client
- * auth collections and the server mirror models stay in the same DB.
+ * database is explicitly `pixelmartdb` (renamed from the driver-default
+ * `test` on 2026-12-23's follow-up, data copied over) so the client auth
+ * collections and the server mirror models always share one named DB
+ * regardless of whether the connection URI carries a path segment.
  */
 const globalForMongo = globalThis as typeof globalThis & {
   _pixelmartMongoClient?: MongoClient;
@@ -25,14 +25,9 @@ function getDb(): Db {
     globalForMongo._pixelmartMongoClient ??
     (globalForMongo._pixelmartMongoClient = new MongoClient(uri));
 
-  let dbName = "test";
-  try {
-    const pathname = decodeURIComponent(new URL(uri).pathname).replace(/^\//, "");
-    if (pathname) dbName = pathname;
-  } catch {
-    // Keep the "test" fallback; driver operations will surface real errors.
-  }
-  return client.db(dbName);
+  // Explicit database name (renamed from the driver-default `test`);
+  // matches the client Better Auth store (lib/auth.ts).
+  return client.db("pixelmartdb");
 }
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
