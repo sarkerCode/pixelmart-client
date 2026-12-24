@@ -213,7 +213,7 @@ export function AdminOrders() {
                     {orders.map((order) => (
                       <TableRow key={order.id}>
                         <TableCell>
-                          <div className="font-mono text-sm">…{order.id.slice(-8)}</div>
+                          <div className="font-mono text-sm break-all">{order.id}</div>
                           <div className="text-xs text-muted-foreground">
                             {dateFormatter.format(new Date(order.createdAt))}
                           </div>
