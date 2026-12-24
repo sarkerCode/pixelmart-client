@@ -14,7 +14,9 @@ import {
   Type,
   type LucideIcon,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -22,6 +24,9 @@ import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiGet } from "@/lib/api";
+import { formatMoney } from "@/lib/cart";
+import type { ApiSuccess, HomeFeeds } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const POPULAR_SEARCHES = ["UI Kits", "Icons", "Templates", "Mockups"] as const;
@@ -52,6 +57,16 @@ export function Hero() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion() === true;
   const [query, setQuery] = useState("");
+
+  // Real featured-product previews when the catalog has imagery; the
+  // static asset-type tiles below remain the graceful fallback.
+  const homeQuery = useQuery({
+    queryKey: ["home"],
+    queryFn: () => apiGet<ApiSuccess<HomeFeeds>>("/api/home"),
+  });
+  const previews = (homeQuery.data?.data.featured ?? [])
+    .filter((product) => product.images.length > 0)
+    .slice(0, 4);
 
   function goToExplore(rawQuery: string) {
     const trimmed = rawQuery.trim();
@@ -149,7 +164,37 @@ export function Hero() {
           className="grid grid-cols-2 gap-4"
           aria-label="Asset types available on PixelMart"
         >
-          {ASSET_TYPES.map((asset, index) => (
+          {previews.length > 0
+            ? previews.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  whileHover={shouldReduceMotion ? undefined : { y: -4 }}
+                  transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                  className={cn(
+                    "overflow-hidden rounded-xl border bg-card shadow-sm",
+                    index % 2 === 1 && "sm:mt-8",
+                  )}
+                >
+                  <Link href={`/products/${product.id}`} className="block">
+                    <div className="relative aspect-[4/3]">
+                      <Image
+                        src={product.images[0]!}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 320px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 px-4 py-3">
+                      <span className="truncate text-sm font-semibold">{product.name}</span>
+                      <span className="shrink-0 text-sm font-semibold text-primary">
+                        {formatMoney(product.discountPrice ?? product.price)}
+                      </span>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))
+            : ASSET_TYPES.map((asset, index) => (
             <motion.div
               key={asset.label}
               whileHover={shouldReduceMotion ? undefined : { y: -4 }}
@@ -169,7 +214,7 @@ export function Hero() {
                 </span>
               </div>
             </motion.div>
-          ))}
+              ))}
         </motion.div>
       </div>
     </section>
