@@ -384,6 +384,7 @@ export interface AdminStats {
   totalOrders: number;
   verifiedRevenue: number;
   monthlyRevenue: { month: string; label: string; revenue: number }[];
+  monthlySales: { month: string; label: string; orders: number; units: number }[];
   monthlyRegistrations: { month: string; label: string; count: number }[];
   categoryDistribution: {
     categoryId: string;

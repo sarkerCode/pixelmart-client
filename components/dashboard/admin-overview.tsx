@@ -13,6 +13,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -210,6 +211,50 @@ export function AdminOverview() {
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Accounts created per month, last 6 months.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Monthly sales</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={stats.monthlySales}
+                      margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        fontSize={12}
+                        allowDecimals={false}
+                      />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend />
+                      <Bar
+                        dataKey="orders"
+                        name="Paid orders"
+                        fill="var(--primary)"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={24}
+                      />
+                      <Bar
+                        dataKey="units"
+                        name="Units sold"
+                        fill="var(--color-mint, #65D8C0)"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={24}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Paid orders and units per month, last 6 months.
                 </p>
               </CardContent>
             </Card>
