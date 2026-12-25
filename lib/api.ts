@@ -155,6 +155,40 @@ export function apiGet<T>(path: string, options?: ApiRequestOptions): Promise<T>
   return apiRequest<T>(path, { ...options, method: options?.method ?? "GET" });
 }
 
+/**
+ * Retries a transiently failing request with backoff (600ms, 1.5s, 3s).
+ * Production auth/profile calls can blip for 1–3s when a serverless
+ * instance cold-starts or MongoDB Atlas has no primary
+ * (`ReplicaSetNoPrimary` / server-selection timeout, observed
+ * 2026-12-25): the same call then succeeds, so session verification
+ * should ride out the blip (callers stay in their loading state)
+ * instead of failing on the first attempt. Definitive client errors
+ * (4xx other than 401/429 — e.g. 403 blocked, 404) are not retried;
+ * network errors (status 0), 401 (token fetch itself blipped), 429,
+ * and 5xx are.
+ */
+export async function retryTransient<T>(
+  fn: () => Promise<T>,
+  delaysMs: number[] = [600, 1500, 3000],
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= delaysMs.length; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      const status = err instanceof ApiError ? err.status : null;
+      if (status !== null && status >= 400 && status < 500 && status !== 401 && status !== 429) {
+        throw err;
+      }
+      const delay = delaysMs[attempt];
+      if (delay === undefined) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError;
+}
+
 export function apiPost<T>(
   path: string,
   body?: unknown,

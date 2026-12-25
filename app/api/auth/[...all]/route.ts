@@ -1,4 +1,42 @@
-import { getAuthHandler } from "@/lib/auth";
+import { getAuthHandler, resetAuthHandler } from "@/lib/auth";
+
+type AuthHandler = ReturnType<typeof getAuthHandler>;
+
+/**
+ * Runs an auth request, and on a 5xx/throw retries exactly once with a
+ * freshly built Mongo client. A request can fail *mid-connect* (Atlas
+ * `ReplicaSetNoPrimary` / server-selection timeout closes the topology
+ * during the operation, observed in production 2026-12-25): the
+ * pre-request `hasBeenClosed` check in `getAuthHandler()` already
+ * passed, so without this the user sees a 500 ("Invalid email or
+ * password" / "Could not verify your session") for the first request
+ * on that instance even though the next attempt succeeds. The request
+ * is cloned up front so the retry can replay it; only 5xx/throw
+ * retries — 4xx credential/validation errors are returned as-is.
+ */
+async function dispatchWithRetry(
+  req: Request,
+  send: (handler: AuthHandler, request: Request) => Promise<Response>,
+): Promise<Response> {
+  let retryRequest: Request;
+  try {
+    retryRequest = req.clone();
+  } catch {
+    return send(getAuthHandler(), req);
+  }
+  try {
+    const response = await send(getAuthHandler(), req);
+    if (response.status < 500) return response;
+  } catch {
+    // fall through to the single retry with a fresh client
+  }
+  resetAuthHandler();
+  try {
+    return await send(getAuthHandler(), retryRequest);
+  } catch {
+    return Response.json({ message: "Internal server error" }, { status: 500 });
+  }
+}
 
 const PASSWORD_MESSAGE =
   "Password must be at least 6 characters and include an uppercase and a lowercase letter";
@@ -35,9 +73,9 @@ export async function POST(req: Request) {
   } catch {
     // Not JSON / unreadable body: let Better Auth handle the error.
   }
-  return getAuthHandler().POST(req);
+  return dispatchWithRetry(req, (handler, request) => handler.POST(request));
 }
 
 export async function GET(req: Request) {
-  return getAuthHandler().GET(req);
+  return dispatchWithRetry(req, (handler, request) => handler.GET(request));
 }

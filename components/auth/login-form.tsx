@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { signIn, signOut, useSession } from "@/lib/auth-client";
-import { apiGet, ApiError } from "@/lib/api";
+import { apiGet, ApiError, retryTransient } from "@/lib/api";
 import { roleDashboardHref, type ShellUserRole } from "@/components/layout/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -93,7 +93,10 @@ export function LoginForm({
     try {
       // Current DB role from the server (never the JWT snapshot) decides
       // the dashboard; a blocked account is signed back out immediately.
-      const res = await apiGet<ApiSuccess<UserSummary>>("/api/users/me");
+      // Transient 1–3s server/DB blips (cold instance, Atlas election)
+      // are retried inside retryTransient instead of surfacing as a
+      // verification failure; a 403 (blocked) is never retried.
+      const res = await retryTransient(() => apiGet<ApiSuccess<UserSummary>>("/api/users/me"));
       return { kind: "role", role: res.data.role as ShellUserRole };
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) return { kind: "blocked" };
@@ -169,10 +172,22 @@ export function LoginForm({
 
     setIsSubmitting(true);
     try {
-      const { error } = await signIn.email({
-        email: parsed.data.email,
-        password: parsed.data.password,
+      const attemptSignIn = () =>
+        signIn.email({ email: parsed.data.email, password: parsed.data.password });
+      // A 5xx/thrown sign-in here is a transient server/DB blip (cold
+      // instance, Atlas primary election — the auth route also retries
+      // once server-side), not a credential failure: retry once after a
+      // short pause. Real wrong-password errors are 4xx and never retry.
+      let outcome = await attemptSignIn().catch(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return attemptSignIn();
       });
+      const errorStatus = (outcome.error as { status?: unknown } | null)?.status;
+      if (typeof errorStatus === "number" && errorStatus >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        outcome = await attemptSignIn();
+      }
+      const { error } = outcome;
       if (error) {
         const message = error.message ?? "Invalid email or password";
         setFormError(message);

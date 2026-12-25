@@ -102,3 +102,15 @@ export function getAuthHandler(): ReturnType<typeof toNextJsHandler> {
   globalForAuth._pixelmartAuthCache = { client, handler };
   return handler;
 }
+
+/**
+ * Drops the cached client+handler so the next `getAuthHandler()` call
+ * builds fresh ones. Used by the route's retry-once path: a request can
+ * fail mid-connect (e.g. Atlas `ReplicaSetNoPrimary` / server-selection
+ * timeout closes the topology *during* the request, after the pre-request
+ * `hasBeenClosed` check already passed), so the failed response itself is
+ * the signal to rebuild and retry once instead of surfacing a 500.
+ */
+export function resetAuthHandler(): void {
+  delete globalForAuth._pixelmartAuthCache;
+}

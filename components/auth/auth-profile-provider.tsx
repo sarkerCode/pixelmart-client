@@ -11,7 +11,7 @@ import {
 import { usePathname } from "next/navigation";
 
 import { useSession } from "@/lib/auth-client";
-import { apiGet, ApiError } from "@/lib/api";
+import { apiGet, ApiError, retryTransient } from "@/lib/api";
 import type { ApiSuccess, UserSummary } from "@/lib/types";
 
 export type AuthProfileStatus =
@@ -62,7 +62,11 @@ export function AuthProfileProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isPending || !sessionUserId) return;
     let cancelled = false;
-    void apiGet<ApiSuccess<UserSummary>>("/api/users/me").then(
+    // Ride out 1–3s server/DB blips (cold instance, Atlas primary
+    // election) with retries while staying "pending" (skeleton),
+    // instead of flashing the "Could not verify your session" card
+    // on the first transient failure. 403 (blocked) is not retried.
+    void retryTransient(() => apiGet<ApiSuccess<UserSummary>>("/api/users/me")).then(
       (res) => {
         if (!cancelled) setFetched({ userId: sessionUserId, profile: res.data });
       },
