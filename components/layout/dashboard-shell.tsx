@@ -89,6 +89,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Orders", href: "/dashboard/admin/orders", icon: ShoppingCart },
       { label: "Payments", href: "/dashboard/admin/payments", icon: CreditCard },
       { label: "Reviews", href: "/dashboard/admin/reviews", icon: Star },
+      { label: "Profile", href: "/dashboard/admin/profile", icon: UserRound },
     ],
   },
 ];

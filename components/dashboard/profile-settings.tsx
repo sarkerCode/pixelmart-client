@@ -35,7 +35,7 @@ function initialsFor(name: string): string {
 }
 
 /**
- * Profile settings (C20 buyer, reused at C25 for the seller): name/phone/
+ * Profile settings (C20 buyer, reused at C25 for the seller and for admin): name/phone/
  * bio/photo editable through the S7 whitelist (`PATCH /api/users/me`);
  * photo uploads go through the server-side ImgBB proxy (D5) after client
  * compression (C6 helper). Email, role, and status are locked display
@@ -291,7 +291,7 @@ export function ProfileSettings({ variant = "buyer" }: { variant?: "buyer" | "se
                 rows={4}
                 maxLength={500}
                 disabled={busy}
-                placeholder="A line or two about you and what you buy."
+                placeholder="A line or two about you."
               />
               <p className="text-xs text-muted-foreground">{bio.length}/500</p>
             </div>
