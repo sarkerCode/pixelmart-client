@@ -26,6 +26,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/layout/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { ShellUser } from "@/components/layout/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -314,6 +315,7 @@ export function DashboardShell({ children, user, onLogout }: DashboardShellProps
                 PixelMart Dashboard
               </p>
             </div>
+            <ThemeToggle />
             {user ? (
               <div className="flex items-center gap-2">
                 <span className="hidden text-sm font-medium sm:inline">
