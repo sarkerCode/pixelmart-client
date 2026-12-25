@@ -35,15 +35,21 @@ const AuthProfileContext = createContext<AuthProfileContextValue>({
 });
 
 type FetchedProfile =
-  | { userId: string; path: string; profile: UserSummary }
-  | { userId: string; path: string; blocked: true }
-  | { userId: string; path: string; error: true };
+  | { userId: string; profile: UserSummary }
+  | { userId: string; blocked: true }
+  | { userId: string; error: true };
 
 /**
  * Resolves the signed-in user's current DB profile (role/status from
  * `GET /api/users/me`, never the JWT/session snapshot). While the session
- * or profile is loading the status stays "pending" so guards can render
- * skeletons instead of redirecting (reload-safe, C8).
+ * or the FIRST profile fetch for this user is loading the status stays
+ * "pending" so guards can render skeletons instead of redirecting
+ * (reload-safe, C8). The fetched profile is cached per user: navigating
+ * between dashboard pages re-checks `/api/users/me` in the background
+ * (pathname stays in the effect deps, so role/block changes still apply
+ * on the next navigation) but keeps serving the cached profile meanwhile,
+ * so the dashboard shell/sidebar stay mounted instead of flashing back
+ * to the skeleton on every sidebar click.
  */
 export function AuthProfileProvider({ children }: { children: ReactNode }) {
   const { data: session, isPending } = useSession();
@@ -55,18 +61,17 @@ export function AuthProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isPending || !sessionUserId) return;
-    const path = pathname;
     let cancelled = false;
     void apiGet<ApiSuccess<UserSummary>>("/api/users/me").then(
       (res) => {
-        if (!cancelled) setFetched({ userId: sessionUserId, path, profile: res.data });
+        if (!cancelled) setFetched({ userId: sessionUserId, profile: res.data });
       },
       (err: unknown) => {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 403) {
-          setFetched({ userId: sessionUserId, path, blocked: true });
+          setFetched({ userId: sessionUserId, blocked: true });
         } else {
-          setFetched({ userId: sessionUserId, path, error: true });
+          setFetched({ userId: sessionUserId, error: true });
         }
       },
     );
@@ -75,22 +80,20 @@ export function AuthProfileProvider({ children }: { children: ReactNode }) {
     };
   }, [isPending, sessionUserId, pathname, attempt]);
 
-  const fetchedForRoute =
-    fetched && fetched.userId === sessionUserId && fetched.path === pathname
-      ? fetched
-      : null;
+  const fetchedForUser =
+    fetched && fetched.userId === sessionUserId ? fetched : null;
 
   let value: AuthProfileContextValue;
-  if (isPending || (sessionUserId && !fetchedForRoute)) {
+  if (isPending || (sessionUserId && !fetchedForUser)) {
     value = { status: "pending", profile: null, retry };
   } else if (!sessionUserId) {
     value = { status: "unauthenticated", profile: null, retry };
-  } else if (fetchedForRoute && "blocked" in fetchedForRoute) {
+  } else if (fetchedForUser && "blocked" in fetchedForUser) {
     value = { status: "blocked", profile: null, retry };
-  } else if (fetchedForRoute && "error" in fetchedForRoute) {
+  } else if (fetchedForUser && "error" in fetchedForUser) {
     value = { status: "error", profile: null, retry };
-  } else if (fetchedForRoute && "profile" in fetchedForRoute) {
-    value = { status: "ready", profile: fetchedForRoute.profile, retry };
+  } else if (fetchedForUser && "profile" in fetchedForUser) {
+    value = { status: "ready", profile: fetchedForUser.profile, retry };
   } else {
     value = { status: "pending", profile: null, retry };
   }
