@@ -1,12 +1,12 @@
 "use client";
 
-import { CheckCircle2, Loader2, Upload } from "lucide-react";
+import { CheckCircle2, Globe, Loader2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { signUp } from "@/lib/auth-client";
+import { signIn, signUp } from "@/lib/auth-client";
 import { apiPatch, apiPost } from "@/lib/api";
 import { compressProfileImage } from "@/lib/image-compression";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -60,6 +60,7 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [success, setSuccess] = useState(false);
   const [photoWarning, setPhotoWarning] = useState(false);
@@ -90,6 +91,25 @@ export default function RegisterPage() {
       toast.error(message);
       event.target.value = "";
     }
+  }
+
+  // Same Google flow as the login form (C7): first-time Google users get
+  // an account created server-side, then land back on /login signed in,
+  // where the login session effect resolves the role dashboard.
+  async function onGoogleSignUp() {
+    setFormError(null);
+    setIsGoogleLoading(true);
+    const { error } = await signIn.social({
+      provider: "google",
+      callbackURL: "/login",
+    });
+    if (error) {
+      setIsGoogleLoading(false);
+      const message = error.message ?? "Could not start Google sign-up";
+      setFormError(message);
+      toast.error(message);
+    }
+    // On success the browser redirects to Google; loading state persists.
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -197,13 +217,35 @@ export default function RegisterPage() {
             Register to buy and download digital products on PixelMart.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {formError ? (
+            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {formError}
+            </p>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={onGoogleSignUp}
+            disabled={isGoogleLoading || isSubmitting}
+          >
+            {isGoogleLoading ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Globe aria-hidden />
+            )}
+            Continue with Google
+          </Button>
+
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or sign up with email
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
           <form onSubmit={onSubmit} noValidate className="space-y-4">
-            {formError ? (
-              <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {formError}
-              </p>
-            ) : null}
 
             <div className="space-y-2">
               <Label htmlFor="name">Full name</Label>
@@ -317,13 +359,13 @@ export default function RegisterPage() {
               ) : null}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || isGoogleLoading}>
               {isSubmitting ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {isUploadingPhoto ? "Uploading photo..." : isSubmitting ? "Creating account..." : "Create account"}
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-sm text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link href="/login" className="font-medium text-primary hover:underline">
               Sign in
