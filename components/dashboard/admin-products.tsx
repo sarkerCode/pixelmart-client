@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   CheckCircle2,
+  RotateCcw,
   Search,
   Trash2,
   TriangleAlert,
@@ -62,8 +63,9 @@ type DialogState =
 
 /**
  * Admin product moderation (C28): every status with filters (S11),
- * approve, reject-with-reason (stored for the seller), archive, and
- * hard delete (the server also removes the private Blob).
+ * approve, reject-with-reason (stored for the seller), archive,
+ * restore archived products back to approved, and hard delete (the
+ * server also removes the private Blob).
  */
 export function AdminProducts() {
   const queryClient = useQueryClient();
@@ -139,6 +141,17 @@ export function AdminProducts() {
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not archive."),
   });
 
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiPatch<ApiSuccess<SellerProduct>>(`/api/products/admin/${id}/restore`),
+    onSuccess: () => {
+      toast.success("Product restored", { description: "The product is approved and live again." });
+      refresh();
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Could not restore."),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiDelete<ApiSuccess<SellerProduct>>(`/api/products/admin/${id}`),
     onSuccess: () => {
@@ -157,6 +170,7 @@ export function AdminProducts() {
     approveMutation.isPending ||
     rejectMutation.isPending ||
     archiveMutation.isPending ||
+    restoreMutation.isPending ||
     deleteMutation.isPending;
 
   return (
@@ -334,7 +348,18 @@ export function AdminProducts() {
                             <Archive aria-hidden />
                             Archive
                           </Button>
-                        ) : null}
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => restoreMutation.mutate(product.id)}
+                          >
+                            <RotateCcw aria-hidden />
+                            Restore
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           size="sm"
