@@ -1,8 +1,4 @@
-import { toNextJsHandler } from "better-auth/next-js";
-
-import { auth } from "@/lib/auth";
-
-const handler = toNextJsHandler(auth.handler);
+import { getAuthHandler } from "@/lib/auth";
 
 const PASSWORD_MESSAGE =
   "Password must be at least 6 characters and include an uppercase and a lowercase letter";
@@ -13,6 +9,11 @@ const PASSWORD_MESSAGE =
  * a minimum length, but the upper/lowercase rule must also reject direct
  * API sign-ups. Only email sign-up requests are inspected; malformed JSON
  * falls through so Better Auth produces its own validation error.
+ *
+ * The handler is resolved per request via `getAuthHandler()` so a cached
+ * auth instance whose MongoClient topology was closed (observed on
+ * Vercel warm instances) is transparently rebuilt instead of failing
+ * every subsequent auth request.
  */
 export async function POST(req: Request) {
   try {
@@ -34,7 +35,9 @@ export async function POST(req: Request) {
   } catch {
     // Not JSON / unreadable body: let Better Auth handle the error.
   }
-  return handler.POST(req);
+  return getAuthHandler().POST(req);
 }
 
-export const GET = handler.GET;
+export async function GET(req: Request) {
+  return getAuthHandler().GET(req);
+}
